@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 11,
+  "revision": 12,
   "items": [
     {
       "id": "rickballs",
@@ -313,6 +313,37 @@
       "repo": "hawnji/MGLP",
       "url": "https://hawnji.github.io/MGLP/games/pocket-orbits.html",
       "portrait": true
+    },
+    {
+      "id": "plumtown",
+      "category": "browser",
+      "title": "Plumtown",
+      "tagline": "Lay the streets. People move in and make it a city.",
+      "about": "A pixel-art city builder in the spirit of early 1990s console games. Zone homes, shops and industry, lay roads and power, run buses, trains, subways and ferries, and set taxes. Every resident finds a home and a job and goes about their day, and you can zoom from the whole map down to one person on the street.",
+      "facts": [
+        [
+          "Modes",
+          "Relaxed sandbox, or a challenge with elections"
+        ],
+        [
+          "Biggest city",
+          "About 50,000 people"
+        ],
+        [
+          "Status",
+          "Working title"
+        ]
+      ],
+      "hero": "images/plumtown-hero.jpg",
+      "screenshots": [
+        "images/plumtown-1.jpg",
+        "images/plumtown-2.jpg",
+        "images/plumtown-3.jpg",
+        "images/plumtown-4.jpg",
+        "images/plumtown-5.jpg"
+      ],
+      "repo": "hawnji/plumtown",
+      "url": "https://hawnji.github.io/plumtown/"
     },
     {
       "id": "island",
