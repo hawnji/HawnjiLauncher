@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 8,
+  "revision": 9,
   "items": [
     {
       "id": "rickballs",
@@ -359,7 +359,13 @@
         ]
       ],
       "hero": "images/ground-truth-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/ground-truth-1.jpg",
+        "images/ground-truth-2.jpg",
+        "images/ground-truth-3.jpg",
+        "images/ground-truth-4.jpg",
+        "images/ground-truth-5.jpg"
+      ],
       "status": "development"
     },
     {
