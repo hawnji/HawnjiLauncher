@@ -223,7 +223,7 @@ function openSettings() {
     h('p', { class: 'dim' }, 'A new folder is used for new installs. Titles you already have stay where they are.'),
     h('div', { class: 'set' }, h('div', {}, h('b', {}, 'Updates'), h('span', { class: 'dim' }, c.at ? `Last checked ${new Date(c.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Not checked yet')),
       h('button', { class: 'second', onclick: () => { closeDialog(); checkNow(); } }, 'Check now')),
-    h('div', { class: 'buttons' }, h('span', { class: 'dim' }, `MGLP ${state.version}`), h('button', { class: 'second', onclick: closeDialog }, 'Close')));
+    h('div', { class: 'buttons' }, h('span', { class: 'dim' }, `Hawnji's Junk ${state.version}`), h('button', { class: 'second', onclick: closeDialog }, 'Close')));
 }
 const openSettings2 = () => { closeDialog(); openSettings(); };
 async function checkNow() {

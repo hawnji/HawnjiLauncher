@@ -12,7 +12,7 @@ class Releases {
   async latest(item, { force = false } = {}) {
     const old = this.cache[item.repo];
     if (old && !force && this.now() - old.at < FRESH_MS) return this.pick(item, old.release);
-    const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'MGLP' };
+    const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'HawnjisJunk' };
     if (old && old.etag) headers['If-None-Match'] = old.etag;
     const res = await this.fetch(`${this.api}/repos/${item.repo}/releases/latest`, { headers });
     if (res.status === 304 && old) { old.at = this.now(); return this.pick(item, old.release); }

@@ -1,6 +1,6 @@
 {
-  "name": "mglp",
-  "productName": "MGLP",
+  "name": "hawnjis-junk",
+  "productName": "Hawnji's Junk",
   "version": "0.1.0",
   "description": "A Windows launcher that installs, updates and starts Hawnji's games and software from GitHub.",
   "main": "src/main.js",
@@ -13,7 +13,7 @@
   },
   "build": {
     "appId": "com.hawnji.mglp",
-    "productName": "MGLP",
+    "productName": "Hawnji's Junk",
     "files": [
       "src/**/*",
       "catalog/**/*",
@@ -28,12 +28,13 @@
         "nsis",
         "zip"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "executableName": "HawnjisJunk"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "MGLP-Setup-${version}.${ext}"
+      "artifactName": "HawnjisJunk-Setup-${version}.${ext}"
     }
   },
   "dependencies": {

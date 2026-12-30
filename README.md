@@ -1,6 +1,6 @@
-# MGLP
+# Hawnji's Junk
 
-Multigame Launcher Platform: a Windows app that installs, updates and starts Hawnji's games and software from one place.
+A Windows app that installs, updates and starts Hawnji's games and software from one place.
 
 - **Categories**: browser games, PC games, mobile games and software
 - **A page for each title** with artwork, screenshots, a breakdown of what's inside and the latest release notes

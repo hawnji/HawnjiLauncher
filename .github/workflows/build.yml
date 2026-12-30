@@ -37,11 +37,24 @@ jobs:
         if: steps.version.outputs.new
         shell: pwsh
         run: |
-          $p = Start-Process dist/win-unpacked/MGLP.exe -PassThru
+          $p = Start-Process dist/win-unpacked/HawnjisJunk.exe -PassThru
           Start-Sleep 12
           $p.Refresh()
-          if ($p.HasExited) { throw "MGLP closed by itself with code $($p.ExitCode)" }
-          if ($p.MainWindowTitle -ne 'MGLP') { throw "The window didn't open (title: '$($p.MainWindowTitle)')" }
+          if ($p.HasExited) { throw "The launcher closed by itself with code $($p.ExitCode)" }
+          if ($p.MainWindowTitle -ne "Hawnji's Junk") { throw "The window didn't open (title: '$($p.MainWindowTitle)')" }
+          Stop-Process -Id $p.Id -Force
+      - name: Check that the installer installs a working app
+        if: steps.version.outputs.new
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist/HawnjisJunk-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/S', '/currentuser' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter HawnjisJunk.exe | Select-Object -First 1
+          if (-not $exe) { throw 'The installer finished but the app is not there' }
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 12
+          $p.Refresh()
+          if ($p.HasExited) { throw "The installed app closed by itself with code $($p.ExitCode)" }
           Stop-Process -Id $p.Id -Force
       - name: Publish as a pre-release
         if: steps.version.outputs.new
@@ -49,6 +62,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: >
-          gh release create "$TAG" dist/MGLP-Setup-*.exe --prerelease --target "$GITHUB_SHA"
-          --title "MGLP ${TAG#v}"
-          --notes "Test version of the MGLP launcher for Windows. Download the installer below and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway."
+          gh release create "$TAG" dist/HawnjisJunk-Setup-*.exe --prerelease --target "$GITHUB_SHA"
+          --title "Hawnji's Junk ${TAG#v}"
+          --notes "Test version of the Hawnji's Junk launcher for Windows. Download the installer below and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway."

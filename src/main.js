@@ -9,8 +9,12 @@ const { openStore } = require('./store');
 
 // HEAD is the repository's default branch, so this keeps working if it is renamed.
 const REMOTE = 'https://raw.githubusercontent.com/hawnji/MGLP/HEAD/catalog/';
+const GAMES_FOLDER = 'Hawnjis Junk Games';
 const BUNDLED = path.join(__dirname, '..', 'catalog');
 const CHECK_EVERY = 30 * 60 * 1000;
+
+// The launcher was first called MGLP. Keeping its data folder keeps what people installed and played.
+app.setPath('userData', path.join(app.getPath('appData'), 'MGLP'));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else start();
@@ -110,7 +114,7 @@ function start() {
 
   function createWindow() {
     win = new BrowserWindow({
-      width: 1440, height: 860, minWidth: 980, minHeight: 620, show: false, backgroundColor: '#23272b', title: 'MGLP',
+      width: 1440, height: 860, minWidth: 980, minHeight: 620, show: false, backgroundColor: '#23272b', title: "Hawnji's Junk",
       titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 40 },
       webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false }
     });
@@ -139,13 +143,13 @@ function start() {
     app.setAppUserModelId('com.hawnji.mglp');
     const data = app.getPath('userData');
     const local = process.env.LOCALAPPDATA || data;
-    store = openStore(path.join(data, 'library.json'), { installed: {}, played: {}, releases: {}, installDir: path.join(local, 'MGLP Games') });
+    store = openStore(path.join(data, 'library.json'), { installed: {}, played: {}, releases: {}, installDir: path.join(local, GAMES_FOLDER) });
     const fetch = (u, o) => net.fetch(u, o);
     releases = new Releases({ fetch, cache: store.data.releases });
     library = new Library({ store, releases, fetch });
     library.on('change', push);
     library.on('done', ({ title, updated }) => {
-      if (win && !win.isFocused() && Notification.isSupported()) new Notification({ title: `${title} is ${updated ? 'up to date' : 'installed'}`, body: 'Ready to open in MGLP.' }).show();
+      if (win && !win.isFocused() && Notification.isSupported()) new Notification({ title: `${title} is ${updated ? 'up to date' : 'installed'}`, body: "Ready to open in Hawnji's Junk." }).show();
     });
     loadBundled();
     await library.tidy(catalog.items);
@@ -167,7 +171,7 @@ function start() {
       const r = await dialog.showOpenDialog(win, { title: 'Choose where new games are installed', defaultPath: store.data.installDir, properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled) return;
       const picked = r.filePaths[0];
-      store.data.installDir = path.basename(picked) === 'MGLP Games' ? picked : path.join(picked, 'MGLP Games');
+      store.data.installDir = path.basename(picked) === GAMES_FOLDER ? picked : path.join(picked, GAMES_FOLDER);
       store.save();
       push();
     });
