@@ -61,8 +61,8 @@ h1 span{display:block;font-stretch:60%;font-weight:700;color:var(--muted);font-s
 
 <div class="wrap" id="wall">
   <header>
-    <h1><span>Twelve playable prototypes</span>Hawnji's Bullshit</h1>
-    <div class="count">12 games · tap one to play</div>
+    <h1><span>Fourteen playable prototypes</span>Hawnji's Bullshit</h1>
+    <div class="count">14 games · tap one to play</div>
   </header>
   <p class="lede">Browser builds of games in progress. Each one runs right here, saves your progress in this browser, and plays best on a phone.</p>
   <ul class="shelf" id="shelf"></ul>
@@ -90,7 +90,9 @@ const GAMES=[
   {id:'ludus-duel',name:'Ludus Duel',kind:'Duel',orient:'Portrait',pitch:'Draw your attack and guards with a finger, read your foe’s stance, and climb the gladiator ladder.',bg:'#1a1210',ink:'#f4e7d0',acc:'#e9b65a'},
   {id:'rickballs',name:'Rickballs',kind:'Arcade',orient:'Portrait',pitch:'A ball bounces inside a ring and breaks it. Tougher rings keep moving in. Upgrade, rebirth, go again.',bg:'#14102b',ink:'#f3eee4',acc:'#ffc857'},
   {id:'cosmic-chaos',name:'Cosmic Chaos Inc.',kind:'Idle empire',orient:'Portrait',pitch:'Grow a mining outfit from one asteroid to a multiverse empire. Meet alien civs, survive anomalies, then trigger a Big Bang and start over stronger.',bg:'#0a0e1f',ink:'#ece9ff',acc:'#ff5fa2'},
-  {id:'ground-truth',name:'Ground Truth',kind:'Map guessing',orient:'Any size',pitch:'Study a satellite view of somewhere on Earth, drop a pin where you think it is, and score by distance.',bg:'#0b0f14',ink:'#e6edf3',acc:'#ffb020'}
+  {id:'ground-truth',name:'Ground Truth',kind:'Map guessing',orient:'Any size',pitch:'Study a satellite view of somewhere on Earth, drop a pin where you think it is, and score by distance.',bg:'#0b0f14',ink:'#e6edf3',acc:'#ffb020'},
+  {id:'plumtown',path:'plumtown/',name:'Plumtown',kind:'City builder',orient:'Any size',pitch:'Lay the streets, zone the lots and run the trains. Every resident finds a home and a job in your pixel-art city.',bg:'#16242e',ink:'#fff4d8',acc:'#ffc84a'},
+  {id:'island',path:'island/',name:'Untitled Island Game',kind:'Strategy',orient:'Landscape',pitch:'Place your command bases, build up your island’s defenses and strike the island across the water.',bg:'#0d2c47',ink:'#e8f1f8',acc:'#f2c14b'}
 ];
 const shelf=document.getElementById('shelf'),player=document.getElementById('player'),frame=document.getElementById('frame'),ptitle=document.getElementById('ptitle'),wall=document.getElementById('wall');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -110,7 +112,7 @@ function route(){
   const id=location.hash.slice(1),g=GAMES.find(x=>x.id===id&&!x.url);
   if(g){
     ptitle.textContent=g.name;
-    if(lastId!==g.id){frame.src='games/'+g.id+'.html';lastId=g.id;}
+    if(lastId!==g.id){frame.src='games/'+(g.path||g.id+'.html');lastId=g.id;}
     player.hidden=false;wall.setAttribute('aria-hidden','true');document.body.style.overflow='hidden';
     setTimeout(()=>{try{frame.focus()}catch(e){}},50);
   }else{
