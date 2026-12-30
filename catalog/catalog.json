@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 14,
+  "revision": 15,
   "items": [
     {
       "id": "rickballs",
@@ -506,6 +506,37 @@
         "images/helixborn-2.jpg",
         "images/helixborn-3.jpg",
         "images/helixborn-4.jpg"
+      ],
+      "status": "development"
+    },
+    {
+      "id": "kodiak-valley",
+      "category": "pc",
+      "title": "Kodiak Valley",
+      "tagline": "One pan. One river. A lot of gravel.",
+      "about": "A realistic first-person gold panning game set in an Alaskan river valley. Scoop up pay dirt, then swirl, tilt and dip your pan in the river to wash away the gravel and reveal the gold. Selling gold for better equipment and working up to running machines is planned.",
+      "facts": [
+        [
+          "Genre",
+          "Gold panning simulation"
+        ],
+        [
+          "Players",
+          "Single-player"
+        ],
+        [
+          "Engine",
+          "Unreal Engine 5.9"
+        ]
+      ],
+      "hero": "images/kodiak-valley-hero.jpg",
+      "screenshots": [
+        "images/kodiak-valley-1.jpg",
+        "images/kodiak-valley-2.jpg",
+        "images/kodiak-valley-3.jpg",
+        "images/kodiak-valley-4.jpg",
+        "images/kodiak-valley-5.jpg",
+        "images/kodiak-valley-6.jpg"
       ],
       "status": "development"
     },
