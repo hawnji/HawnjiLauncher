@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 5,
+  "revision": 6,
   "items": [
     {
       "id": "rickballs",
@@ -580,7 +580,12 @@
         ]
       ],
       "hero": "images/deadspin-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/deadspin-1.jpg",
+        "images/deadspin-2.jpg",
+        "images/deadspin-3.jpg",
+        "images/deadspin-4.jpg"
+      ],
       "repo": "hawnji/DeadSpin",
       "status": "development"
     },
