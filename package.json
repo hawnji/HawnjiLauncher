@@ -1,0 +1,46 @@
+{
+  "name": "mglp",
+  "productName": "MGLP",
+  "version": "0.1.0",
+  "description": "A Windows launcher that installs, updates and starts Hawnji's games and software from GitHub.",
+  "main": "src/main.js",
+  "author": "Hawnji",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.hawnji.mglp",
+    "productName": "MGLP",
+    "files": [
+      "src/**/*",
+      "catalog/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "MGLP-Setup-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

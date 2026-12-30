@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "items": [
+    {
+      "id": "island",
+      "category": "browser",
+      "title": "Untitled Island Game",
+      "tagline": "Build bases, defend them and attack across the water.",
+      "about": "A strategy game that runs in your browser window. Place your command bases, build up your island's defenses and strike the island across from you. It starts right away, with nothing to install.",
+      "facts": [["Modes", "Campaign, missions and a tutorial"], ["Camera", "Isometric 3D"], ["Status", "Early version, working title"]],
+      "hero": "images/island-hero.jpg",
+      "screenshots": ["images/island-1.jpg", "images/island-2.jpg"],
+      "repo": "hawnji/islandbattle",
+      "url": "https://hawnji.github.io/islandbattle/"
+    },
+    {
+      "id": "aurite-front",
+      "category": "pc",
+      "title": "Aurite Front",
+      "tagline": "Classic base-building strategy with two factions.",
+      "about": "A real-time strategy game in the classic base-building tradition. Two factions, the Continental Alliance and the Iron Dominion, fight over Aurite, a crystalline ore, across the region of Veldmark.",
+      "facts": [["Campaign", "24 missions"], ["Factions", "2, with 37 units each"], ["Skirmish", "7 maps, 4 difficulties"], ["Research", "9 technologies per side"]],
+      "hero": "images/aurite-front-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/RTSBuild",
+      "asset": "^AuriteFront.*\\.zip$",
+      "exe": "Aurite Front/AuriteFront.exe"
+    },
+    {
+      "id": "deadfall",
+      "category": "pc",
+      "title": "Project Deadfall",
+      "tagline": "Co-op zombie survival for two to four players.",
+      "about": "A class-based military zombie shooter. Two to four players deploy from a forward operating base into infected sites, survive waves of the Blight, complete objectives and earn permanent upgrades. Everyone in a squad needs the same version.",
+      "facts": [["Players", "2 to 4, co-op"], ["Classes", "5"], ["Weapons", "13"], ["Modes", "Survival, Operations and Endless"]],
+      "hero": "images/deadfall-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/DeadFall",
+      "asset": "^DeadFall-.*Win64\\.zip$",
+      "exe": "Deadfall.exe"
+    },
+    {
+      "id": "grabbit",
+      "category": "software",
+      "title": "Grabbit",
+      "tagline": "Download videos, music and whole playlists.",
+      "about": "A desktop downloader for videos, music and whole playlists from YouTube and more than a thousand other sites. Preview a video, save just the part you want, and play everything from a built-in library.",
+      "facts": [["Formats", "Video, MP3, M4A, Opus, FLAC, WAV"], ["Library", "Cover art and a built-in player"], ["Clips", "Save just the part you want"], ["Built on", "yt-dlp"]],
+      "hero": "images/grabbit-hero.jpg",
+      "screenshots": ["images/grabbit-1.jpg", "images/grabbit-2.jpg"],
+      "repo": "hawnji/ytdlp-gui",
+      "asset": "^Grabbit-windows\\.zip$",
+      "exe": "Grabbit.exe"
+    },
+    {
+      "id": "stream-collector",
+      "category": "software",
+      "title": "Stream Collector",
+      "tagline": "Free live TV channels in one searchable catalog.",
+      "about": "Puts the free live channels from Pluto TV, Tubi and Plex into one searchable catalog, and lets you watch up to nine of them at once in a grid. Movies and shows from on-demand sources are in one list too.",
+      "facts": [["Sources", "Pluto TV, Tubi, Plex and more"], ["Multiview", "Up to 9 channels at once"], ["On demand", "Movies and TV shows"], ["Guide", "What's on now and next"]],
+      "hero": "images/stream-collector-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/streamcollector",
+      "asset": "^StreamCollector-Portable-.*\\.exe$"
+    }
+  ]
+}

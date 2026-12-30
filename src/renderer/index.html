@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://raw.githubusercontent.com">
+<title>MGLP</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><h1>MGLP</h1><button class="icon" id="settings" aria-label="Settings"></button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-library">Library</button>
+    <button role="tab" id="tab-discover">Discover</button>
+  </div>
+  <label class="search"><span id="search-icon"></span><input id="search" type="search" placeholder="Find in library" aria-label="Find in library"></label>
+  <nav id="list"></nav>
+  <div id="jobs"></div>
+</aside>
+<main id="main" tabindex="-1"></main>
+<div class="drag"></div>
+<dialog id="dialog"></dialog>
+<div id="toasts" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

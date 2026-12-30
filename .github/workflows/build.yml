@@ -1,0 +1,31 @@
+name: Build for Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Check that the built app starts
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/win-unpacked/MGLP.exe -PassThru
+          Start-Sleep 12
+          $p.Refresh()
+          if ($p.HasExited) { throw "MGLP closed by itself with code $($p.ExitCode)" }
+          if ($p.MainWindowTitle -ne 'MGLP') { throw "The window didn't open (title: '$($p.MainWindowTitle)')" }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MGLP-Windows
+          path: dist/MGLP-Setup-*.exe
+          if-no-files-found: error
