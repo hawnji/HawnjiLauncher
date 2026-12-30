@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 6,
+  "revision": 7,
   "items": [
     {
       "id": "rickballs",
@@ -423,12 +423,20 @@
       ],
       "hero": "images/deadfall-hero.jpg",
       "screenshots": [
-        "images/deadfall-1.jpg"
+        "images/deadfall-1.jpg",
+        "images/deadfall-2.jpg",
+        "images/deadfall-3.jpg",
+        "images/deadfall-4.jpg",
+        "images/deadfall-5.jpg",
+        "images/deadfall-6.jpg",
+        "images/deadfall-7.jpg",
+        "images/deadfall-8.jpg",
+        "images/deadfall-9.jpg",
+        "images/deadfall-10.jpg"
       ],
       "repo": "hawnji/DeadFall",
       "asset": "^DeadFall-.*Win64\\.zip$",
-      "exe": "Deadfall.exe",
-      "previews": true
+      "exe": "Deadfall.exe"
     },
     {
       "id": "embervale",
