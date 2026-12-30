@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 15,
+  "revision": 16,
   "items": [
     {
       "id": "rickballs",
@@ -31,9 +31,9 @@
         "images/rickballs-1.jpg",
         "images/rickballs-2.jpg"
       ],
-      "repo": "hawnji/Rickballs",
+      "repo": "hawnji/HawnjiLauncher",
       "portrait": true,
-      "url": "https://hawnji.github.io/MGLP/games/rickballs.html"
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/rickballs.html"
     },
     {
       "id": "deorbit-dart",
@@ -59,8 +59,8 @@
       "screenshots": [
         "images/deorbit-dart-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/deorbit-dart.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/deorbit-dart.html",
       "portrait": true
     },
     {
@@ -87,8 +87,8 @@
       "screenshots": [
         "images/peak-drop-1.jpg"
       ],
-      "repo": "hawnji/PeakDrop",
-      "url": "https://hawnji.github.io/MGLP/games/peak-drop.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/peak-drop.html",
       "portrait": true
     },
     {
@@ -115,8 +115,8 @@
       "screenshots": [
         "images/pull-rush-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/pull-rush.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/pull-rush.html",
       "portrait": true
     },
     {
@@ -143,8 +143,8 @@
       "screenshots": [
         "images/cosmic-chaos-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/cosmic-chaos.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/cosmic-chaos.html",
       "portrait": true
     },
     {
@@ -171,8 +171,8 @@
       "screenshots": [
         "images/dungeon-corporation-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/dungeon-corporation.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/dungeon-corporation.html",
       "portrait": true
     },
     {
@@ -199,8 +199,8 @@
       "screenshots": [
         "images/market-mayhem-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/market-mayhem.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/market-mayhem.html",
       "portrait": true
     },
     {
@@ -227,8 +227,8 @@
       "screenshots": [
         "images/mega-push-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/mega-push.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/mega-push.html",
       "portrait": true
     },
     {
@@ -255,8 +255,8 @@
       "screenshots": [
         "images/exact-change-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/exact-change.html"
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/exact-change.html"
     },
     {
       "id": "ludus-duel",
@@ -282,8 +282,8 @@
       "screenshots": [
         "images/ludus-duel-1.jpg"
       ],
-      "repo": "hawnji/Gladiator-Hands",
-      "url": "https://hawnji.github.io/MGLP/games/ludus-duel.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/ludus-duel.html",
       "portrait": true
     },
     {
@@ -310,8 +310,8 @@
       "screenshots": [
         "images/pocket-orbits-1.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/pocket-orbits.html",
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/pocket-orbits.html",
       "portrait": true
     },
     {
@@ -397,8 +397,8 @@
         "images/ground-truth-4.jpg",
         "images/ground-truth-5.jpg"
       ],
-      "repo": "hawnji/MGLP",
-      "url": "https://hawnji.github.io/MGLP/games/ground-truth.html"
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/ground-truth.html"
     },
     {
       "id": "aurite-front",
@@ -635,7 +635,6 @@
         "images/embervale-3.jpg",
         "images/embervale-4.jpg"
       ],
-      "repo": "hawnji/MMOBuild",
       "status": "development",
       "previews": true
     },
@@ -664,7 +663,6 @@
         "images/thorvayne-1.jpg",
         "images/thorvayne-2.jpg"
       ],
-      "repo": "hawnji/Thorvayne",
       "status": "development"
     },
     {
@@ -697,7 +695,6 @@
         "images/the-crims-2.jpg",
         "images/the-crims-3.jpg"
       ],
-      "repo": "hawnji/TheCrims",
       "status": "development"
     },
     {
@@ -733,7 +730,6 @@
         "images/scrap-king-5.jpg",
         "images/scrap-king-6.jpg"
       ],
-      "repo": "hawnji/Scrap-King",
       "status": "development",
       "previews": true
     },
@@ -764,7 +760,6 @@
         "images/deadspin-3.jpg",
         "images/deadspin-4.jpg"
       ],
-      "repo": "hawnji/DeadSpin",
       "status": "development"
     },
     {
@@ -791,7 +786,6 @@
       "screenshots": [
         "images/antivyris-1.jpg"
       ],
-      "repo": "hawnji/Antivyris",
       "status": "development",
       "previews": true
     },
@@ -826,7 +820,6 @@
         "images/lanternbearers-3.jpg",
         "images/lanternbearers-4.jpg"
       ],
-      "repo": "hawnji/MobileTest",
       "status": "development"
     },
     {
@@ -924,7 +917,6 @@
       "screenshots": [
         "images/worldbound-1.jpg"
       ],
-      "repo": "hawnji/mobileidlemmo",
       "status": "development"
     },
     {
@@ -953,7 +945,6 @@
         "images/depth-echoes-2.jpg",
         "images/depth-echoes-3.jpg"
       ],
-      "repo": "hawnji/DepthEchoes",
       "status": "development",
       "previews": true
     },
@@ -977,7 +968,6 @@
       "screenshots": [
         "images/orbital-descent-1.jpg"
       ],
-      "repo": "hawnji/OrbitalDecent",
       "status": "development",
       "previews": true
     },
@@ -1003,7 +993,6 @@
       ],
       "hero": "images/card-vault-hero.jpg",
       "screenshots": [],
-      "repo": "hawnji/cardchamp",
       "status": "development"
     },
     {
@@ -1151,7 +1140,6 @@
       "screenshots": [
         "images/sports-hub-1.jpg"
       ],
-      "repo": "hawnji/UltimateSportsHub",
       "status": "development",
       "previews": true
     }

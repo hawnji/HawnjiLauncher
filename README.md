@@ -20,7 +20,7 @@ npm start
 
 ## Web games
 
-The games in `play/` are published at https://hawnji.github.io/MGLP/ on every push to the default branch. This needs **Settings > Pages > Source** set to **GitHub Actions** once. To add a game, put its page in `play/games/`, add it to the list in `play/index.html`, and give it a catalog entry with its address.
+The games in `play/` are published at https://hawnji.github.io/HawnjiLauncher/ on every push to the default branch. This needs **Settings > Pages > Source** set to **GitHub Actions** once. To add a game, put its page in `play/games/`, add it to the list in `play/index.html`, and give it a catalog entry with its address.
 
 ## Add a game or program
 

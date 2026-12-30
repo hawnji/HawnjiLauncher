@@ -8,7 +8,7 @@ const { Library } = require('./library');
 const { openStore } = require('./store');
 
 // HEAD is the repository's default branch, so this keeps working if it is renamed.
-const REMOTE = 'https://raw.githubusercontent.com/hawnji/MGLP/HEAD/catalog/';
+const REMOTE = 'https://raw.githubusercontent.com/hawnji/HawnjiLauncher/HEAD/catalog/';
 const GAMES_FOLDER = 'Hawnjis Junk Games';
 const BUNDLED = path.join(__dirname, '..', 'catalog');
 const CHECK_EVERY = 30 * 60 * 1000;

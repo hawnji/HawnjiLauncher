@@ -222,9 +222,9 @@ test('titles with their own installer are linked to, not installed', async (t) =
 
 test('every web game in the catalog that lives here has its page', () => {
   const { items } = parseCatalog(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'catalog.json'), 'utf8')));
-  const here = items.filter((i) => i.url && i.url.startsWith('https://hawnji.github.io/MGLP/'));
+  const here = items.filter((i) => i.url && i.url.startsWith('https://hawnji.github.io/HawnjiLauncher/'));
   assert.ok(here.length);
-  for (const i of here) assert.ok(fs.existsSync(path.join(__dirname, '..', 'play', i.url.slice('https://hawnji.github.io/MGLP/'.length))), i.id);
+  for (const i of here) assert.ok(fs.existsSync(path.join(__dirname, '..', 'play', i.url.slice('https://hawnji.github.io/HawnjiLauncher/'.length))), i.id);
 });
 
 test('version labels read well', () => {
