@@ -175,6 +175,18 @@ test('asks GitHub sparingly and survives being offline', async (t) => {
   assert.equal(s.releases.cached(item).tag, 'v1.0.0');
 });
 
+test('titles that share a repository each keep their own release', async (t) => {
+  const s = setup(t);
+  const asked = [];
+  const { fetch } = s.releases;
+  s.releases.fetch = (u, o) => { asked.push(new URL(u).pathname); return fetch(u, o); };
+  const [a, b] = ['a', 'b'].map((id) => ({ ...item, id, repo: 'hawnji/shared', tag: `${id}-v1` }));
+  await s.releases.latest(a);
+  assert.equal(s.releases.cached(b), null);
+  await s.releases.latest(b);
+  assert.deepEqual(asked, ['/repos/hawnji/shared/releases/tags/a-v1', '/repos/hawnji/shared/releases/tags/b-v1']);
+});
+
 test('downloads only come from the owner on GitHub', async (t) => {
   for (const url of ['https://github.com/someone/x/a.zip', 'http://github.com/hawnji/x/a.zip', 'https://github.com.evil.io/hawnji/a.zip']) {
     const s = setup(t);
@@ -192,7 +204,7 @@ test('the catalog in this repository is valid and its pictures exist', () => {
 
 test('unsafe catalog entries are dropped', () => {
   const ok = { ...item, tagline: 'a', about: 'b', facts: [], hero: 'images/a.png', screenshots: [] };
-  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }, { setup: 'yes' }, { portrait: 1 }, { previews: 1 }];
+  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }, { setup: 'yes' }, { portrait: 1 }, { previews: 1 }, { tag: '../latest' }];
   const { items, dropped } = parseCatalog({ format: 1, items: [ok, ...bad.map((b, n) => ({ ...ok, id: `bad-${n}`, ...b }))] });
   assert.equal(items.length, 1);
   assert.equal(dropped.length, bad.length);
@@ -228,5 +240,5 @@ test('every web game in the catalog that lives here has its page', () => {
 });
 
 test('version labels read well', () => {
-  assert.deepEqual(['Alpha_0.1.10', 'build-0081', 'v1.6.3', 'Alpha_v0.1', 'nightly'].map(versionLabel), ['0.1.10', 'build 81', '1.6.3', '0.1', 'nightly']);
+  assert.deepEqual(['Alpha_0.1.10', 'build-0081', 'v1.6.3', 'Alpha_v0.1', 'nightly', 'kitbash-build-5', 'musiqora-v0.2.2'].map(versionLabel), ['0.1.10', 'build 81', '1.6.3', '0.1', 'nightly', 'build 5', '0.2.2']);
 });

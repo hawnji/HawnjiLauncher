@@ -165,7 +165,7 @@ function start() {
     handle('play', (id) => { const it = find(id); if (kind(it) === 'web') return playInWindow(it); if (kind(it) === 'install') return library.play(it); throw new Error(`${it.title} can't be played here yet.`); });
     handle('folder', async (id) => { const i = library.installed(find(id).id); if (i) { const err = await shell.openPath(i.dir); if (err) throw new Error(err); } });
     handle('github', (id) => { const it = find(id); if (it.repo) return shell.openExternal(`https://github.com/${it.repo}`); });
-    handle('download', (id) => { const it = find(id); if (['android', 'setup'].includes(kind(it))) return shell.openExternal(`https://github.com/${it.repo}/releases`); });
+    handle('download', (id) => { const it = find(id); if (['android', 'setup'].includes(kind(it))) return shell.openExternal(`https://github.com/${it.repo}/releases${it.tag ? `/tag/${it.tag}` : ''}`); });
     handle('outside', (id) => { const it = find(id); if (it.url) return shell.openExternal(it.url); });
     handle('choose-folder', async () => {
       const r = await dialog.showOpenDialog(win, { title: 'Choose where new games are installed', defaultPath: store.data.installDir, properties: ['openDirectory', 'createDirectory'] });

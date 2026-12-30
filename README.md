@@ -39,6 +39,7 @@ Add an entry to `catalog/catalog.json` and its pictures to `catalog/images/`. Th
 | `repo` | Its GitHub repository |
 | `url` | Browser games: its GitHub Pages address |
 | `portrait` | `true` opens a browser game in a tall window, for games made for phones |
+| `tag` | Only when several titles share one repository: the exact tag of this title's release, such as `musiqora-v0.2.2`. For an update, publish a new release (not marked as latest) and change the tag here. |
 | `setup` | `true` for software that comes with its own installer. The launcher links to its releases on GitHub. |
 | `asset` | PC games and software: a pattern that matches the Windows file in the release, a `.zip` or a single `.exe`. Mobile games: the `.apk`. The launcher links to it, since it can't install Android apps. |
 | `exe` | For a zip: the program to start, with its folder inside the zip |

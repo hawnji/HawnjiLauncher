@@ -31,6 +31,7 @@ function checkItem(it) {
     if (u.protocol !== 'https:' || u.hostname !== `${OWNER}.github.io`) return 'address not allowed';
     return null;
   }
+  if (it.tag !== undefined && !/^[\w][\w.-]{0,79}$/.test(it.tag)) return 'bad release tag';
   if (it.setup) return null; // Its GitHub page has the installer
   if (!isText(it.asset, 200)) return 'missing asset pattern';
   try { new RegExp(it.asset); } catch { return 'bad asset pattern'; }
