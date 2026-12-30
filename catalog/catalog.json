@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 13,
+  "revision": 14,
   "items": [
     {
       "id": "rickballs",
@@ -536,6 +536,45 @@
         "images/last-clans-3.jpg",
         "images/last-clans-4.jpg"
       ],
+      "status": "development"
+    },
+    {
+      "id": "hollowcrawl",
+      "category": "pc",
+      "title": "Hollowcrawl",
+      "tagline": "Fight down through a dungeon that's new every run.",
+      "about": "A top-down roguelike dungeon crawler in pixel art. Clear each floor room by room, pick up items that combine in unexpected ways and beat the boss to go deeper. The floors are different on every run.",
+      "facts": [
+        [
+          "Genre",
+          "Roguelike dungeon crawler"
+        ],
+        [
+          "Items",
+          "301"
+        ],
+        [
+          "Characters",
+          "12"
+        ],
+        [
+          "Controls",
+          "Keyboard and mouse, or controller"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ],
+        [
+          "Name",
+          "Working title"
+        ]
+      ],
+      "hero": "images/hollowcrawl-hero.jpg",
+      "screenshots": [
+        "images/hollowcrawl-1.jpg"
+      ],
+      "previews": true,
       "status": "development"
     },
     {
