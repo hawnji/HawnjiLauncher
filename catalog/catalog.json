@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 10,
+  "revision": 11,
   "items": [
     {
       "id": "rickballs",
@@ -657,7 +657,12 @@
         ]
       ],
       "hero": "images/lanternbearers-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/lanternbearers-1.jpg",
+        "images/lanternbearers-2.jpg",
+        "images/lanternbearers-3.jpg",
+        "images/lanternbearers-4.jpg"
+      ],
       "repo": "hawnji/MobileTest",
       "status": "development"
     },
