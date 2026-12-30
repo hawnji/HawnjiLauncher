@@ -1,7 +1,7 @@
 {
   "name": "hawnjis-junk",
   "productName": "Hawnji's Junk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A Windows launcher that installs, updates and starts Hawnji's games and software from GitHub.",
   "main": "src/main.js",
   "author": "Hawnji",

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 17,
+  "revision": 18,
   "items": [
     {
       "id": "rickballs",
@@ -853,8 +853,9 @@
         "images/kitbash-3.jpg",
         "images/kitbash-4.jpg"
       ],
-      "repo": "hawnji/kitbash",
-      "asset": "^Kitbash\\.apk$"
+      "repo": "hawnji/HawnjiLauncher",
+      "asset": "^Kitbash\\.apk$",
+      "tag": "kitbash-build-5"
     },
     {
       "id": "dungeonbound",
@@ -886,8 +887,9 @@
         "images/dungeonbound-2.jpg",
         "images/dungeonbound-3.jpg"
       ],
-      "repo": "hawnji/Lootforge",
-      "asset": "^Dungeonbound-.*Android\\.apk$"
+      "repo": "hawnji/HawnjiLauncher",
+      "asset": "^Dungeonbound-.*Android\\.apk$",
+      "tag": "dungeonbound-1.0.0"
     },
     {
       "id": "worldbound",
@@ -1058,8 +1060,9 @@
         "images/stream-collector-2.jpg",
         "images/stream-collector-3.jpg"
       ],
-      "repo": "hawnji/streamcollector",
-      "asset": "^StreamCollector-Portable-.*\\.exe$"
+      "repo": "hawnji/HawnjiLauncher",
+      "asset": "^StreamCollector-Portable-.*\\.exe$",
+      "tag": "stream-collector-v1.6.3"
     },
     {
       "id": "retromlg",
@@ -1117,8 +1120,9 @@
       ],
       "hero": "images/musiqora-hero.jpg",
       "screenshots": [],
-      "repo": "hawnji/Musiqora",
-      "setup": true
+      "repo": "hawnji/HawnjiLauncher",
+      "setup": true,
+      "tag": "musiqora-v0.2.2"
     },
     {
       "id": "sports-hub",
