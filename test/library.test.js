@@ -192,7 +192,7 @@ test('the catalog in this repository is valid and its pictures exist', () => {
 
 test('unsafe catalog entries are dropped', () => {
   const ok = { ...item, tagline: 'a', about: 'b', facts: [], hero: 'images/a.png', screenshots: [] };
-  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }, { setup: 'yes' }, { portrait: 1 }];
+  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }, { setup: 'yes' }, { portrait: 1 }, { previews: 1 }];
   const { items, dropped } = parseCatalog({ format: 1, items: [ok, ...bad.map((b, n) => ({ ...ok, id: `bad-${n}`, ...b }))] });
   assert.equal(items.length, 1);
   assert.equal(dropped.length, bad.length);

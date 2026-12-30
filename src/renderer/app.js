@@ -183,7 +183,7 @@ function drawTitle(i) {
     h('div', { class: 'body' },
       h('div', { class: 'about' },
         h('h3', {}, i.category === 'software' ? 'About this software' : 'About this game'), h('p', {}, i.about),
-        h('h3', {}, 'Screenshots'),
+        h('h3', {}, i.previews ? 'Preview art' : 'Screenshots'),
         i.screenshots.length ? h('div', { class: 'shots' }, i.screenshots.map((s, n) => h('button', { 'aria-label': `Enlarge screenshot ${n + 1}`, onclick: () => showShot(i, n) }, image(s, `${i.title} screenshot ${n + 1}`))))
           : h('p', { class: 'dim' }, 'No screenshots yet.')),
       h('div', { class: 'side' },

@@ -35,6 +35,7 @@ Add an entry to `catalog/catalog.json` and its pictures to `catalog/images/`. Th
 | `facts` | Pairs for "What's inside", such as `["Players", "2 to 4"]` |
 | `hero` | The wide picture at the top, 16:9 |
 | `screenshots` | A list of pictures, or `[]` |
+| `previews` | `true` when the pictures are renders or designs rather than the running game, so the page calls them "Preview art" |
 | `repo` | Its GitHub repository |
 | `url` | Browser games: its GitHub Pages address |
 | `portrait` | `true` opens a browser game in a tall window, for games made for phones |

@@ -48,7 +48,7 @@ function start() {
         const s = library.status(it);
         const image = (p) => ({ src: catalog.base + p, spare: `${pathToFileURL(BUNDLED)}/${p}` });
         return {
-          id: it.id, category: it.category, kind: kind(it), title: it.title, tagline: it.tagline, about: it.about, facts: it.facts, hasPage: !!it.repo,
+          id: it.id, category: it.category, kind: kind(it), title: it.title, tagline: it.tagline, about: it.about, facts: it.facts, hasPage: !!it.repo, previews: !!it.previews,
           hero: image(it.hero), screenshots: it.screenshots.map(image),
           played: s.played, running: s.running, job: s.job, updateReady: !!s.updateReady,
           installed: s.installed ? { version: versionLabel(s.installed.tag), size: s.installed.size } : null,

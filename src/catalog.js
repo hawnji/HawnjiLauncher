@@ -21,6 +21,7 @@ function checkItem(it) {
   if (!Array.isArray(it.facts) || !it.facts.every((f) => Array.isArray(f) && f.length === 2 && f.every((x) => isText(x, 120)))) return 'bad facts';
   if (it.status !== undefined && it.status !== 'development') return 'unknown status';
   if (it.setup !== undefined && it.setup !== true) return 'bad setup flag';
+  if (it.previews !== undefined && it.previews !== true) return 'bad previews flag';
   if (it.portrait !== undefined && it.portrait !== true) return 'bad portrait flag';
   const unlisted = it.status === 'development' && it.repo === undefined; // Its code is still private
   if (!unlisted && !new RegExp(`^${OWNER}/[\\w.-]+$`, 'i').test(it.repo)) return 'repository not allowed';

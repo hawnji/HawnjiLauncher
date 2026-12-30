@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 2,
+  "revision": 3,
   "items": [
     {
       "id": "rickballs",
@@ -387,7 +387,12 @@
         ]
       ],
       "hero": "images/aurite-front-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/aurite-front-1.jpg",
+        "images/aurite-front-2.jpg",
+        "images/aurite-front-3.jpg",
+        "images/aurite-front-4.jpg"
+      ],
       "repo": "hawnji/RTSBuild",
       "asset": "^AuriteFront.*\\.zip$",
       "exe": "Aurite Front/AuriteFront.exe"
@@ -450,7 +455,8 @@
         "images/embervale-4.jpg"
       ],
       "repo": "hawnji/MMOBuild",
-      "status": "development"
+      "status": "development",
+      "previews": true
     },
     {
       "id": "thorvayne",
@@ -505,7 +511,11 @@
         ]
       ],
       "hero": "images/the-crims-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/the-crims-1.jpg",
+        "images/the-crims-2.jpg",
+        "images/the-crims-3.jpg"
+      ],
       "repo": "hawnji/TheCrims",
       "status": "development"
     },
@@ -534,9 +544,17 @@
         ]
       ],
       "hero": "images/scrap-king-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/scrap-king-1.jpg",
+        "images/scrap-king-2.jpg",
+        "images/scrap-king-3.jpg",
+        "images/scrap-king-4.jpg",
+        "images/scrap-king-5.jpg",
+        "images/scrap-king-6.jpg"
+      ],
       "repo": "hawnji/Scrap-King",
-      "status": "development"
+      "status": "development",
+      "previews": true
     },
     {
       "id": "deadspin",
@@ -584,9 +602,12 @@
         ]
       ],
       "hero": "images/antivyris-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/antivyris-1.jpg"
+      ],
       "repo": "hawnji/Antivyris",
-      "status": "development"
+      "status": "development",
+      "previews": true
     },
     {
       "id": "gritstone",
@@ -757,9 +778,14 @@
         ]
       ],
       "hero": "images/depth-echoes-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/depth-echoes-1.jpg",
+        "images/depth-echoes-2.jpg",
+        "images/depth-echoes-3.jpg"
+      ],
       "repo": "hawnji/DepthEchoes",
-      "status": "development"
+      "status": "development",
+      "previews": true
     },
     {
       "id": "orbital-descent",
@@ -775,10 +801,6 @@
         [
           "Engine",
           "Unity 6"
-        ],
-        [
-          "Picture",
-          "Test of the sky and clouds"
         ]
       ],
       "hero": "images/orbital-descent-hero.jpg",
@@ -786,7 +808,8 @@
         "images/orbital-descent-1.jpg"
       ],
       "repo": "hawnji/OrbitalDecent",
-      "status": "development"
+      "status": "development",
+      "previews": true
     },
     {
       "id": "card-vault",
@@ -871,7 +894,11 @@
         ]
       ],
       "hero": "images/stream-collector-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/stream-collector-1.jpg",
+        "images/stream-collector-2.jpg",
+        "images/stream-collector-3.jpg"
+      ],
       "repo": "hawnji/streamcollector",
       "asset": "^StreamCollector-Portable-.*\\.exe$"
     },
@@ -948,16 +975,15 @@
         [
           "Alerts",
           "Starts, scores and finals"
-        ],
-        [
-          "Picture",
-          "Illustration, not a screenshot"
         ]
       ],
       "hero": "images/sports-hub-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/sports-hub-1.jpg"
+      ],
       "repo": "hawnji/UltimateSportsHub",
-      "status": "development"
+      "status": "development",
+      "previews": true
     }
   ]
 }
