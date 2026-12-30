@@ -1,0 +1,1725 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Market Mayhem</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=IBM+Plex+Mono:wght@500;600;700&family=Barlow:wght@400;600;700&display=swap">
+<style>
+/* Layout: one-screen trading terminal — HUD on top, scrolling market in the middle, a fat NEXT ROUND bar under the thumb. Deliberately single-theme (dark terminal). */
+:root{
+  --bg:#06090d; --panel:#0d141b; --panel2:#121c25; --line:#1c2a36; --fg:#e4efe8; --muted:#7690a0;
+  --up:#3dff8f; --down:#ff3d61; --news:#ffcb3b; --legend:#c48bff; --chaos:#3be0ff;
+  --upbg:rgba(61,255,143,.12); --downbg:rgba(255,61,97,.12);
+  --display:"Bungee","Impact","Arial Black",sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;background:var(--bg)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--news);outline-offset:2px}
+#app{height:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;position:relative;background:var(--bg)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .muted{color:var(--muted)}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+/* ---------- HOME ---------- */
+.home{display:flex;flex-direction:column;gap:18px;padding-block:20px 28px}
+.logo-wrap{position:relative;padding-block:26px 10px;overflow:hidden}
+.logo-wrap svg.candles{position:absolute;inset:0;width:100%;height:100%;opacity:.28}
+.logo{position:relative;font-family:var(--display);font-size:clamp(44px,14vw,66px);line-height:.9;margin:0;text-wrap:balance}
+.logo .a{color:var(--up);text-shadow:0 0 18px rgba(61,255,143,.45)}
+.logo .b{color:var(--down);text-shadow:0 0 18px rgba(255,61,97,.45);display:block}
+.tagline{position:relative;color:var(--muted);margin:10px 0 0;font-size:15px}
+.lvlcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}
+.lvlrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lvl-big{font-family:var(--display);font-size:22px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--up),var(--chaos));border-radius:4px;transition:width .6s}
+.clout{color:var(--news);font-family:var(--mono);font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:10px;font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase;transition:transform .08s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--up);color:#03140a;box-shadow:0 0 24px rgba(61,255,143,.3)}
+.btn-ghost{background:var(--panel);border:1px solid var(--line)}
+.btn-danger{background:var(--down);color:#1a0207}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.menu{display:grid;gap:10px}
+.menu2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:4px;min-width:0}
+.stat b{font-family:var(--mono);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 14px}
+.howto summary{padding:10px 0;font-weight:700;cursor:pointer}
+.howto ul{margin:0 0 12px;padding-left:18px;color:#b9c9c1;line-height:1.5}
+.linkbtn{color:var(--muted);text-decoration:underline;font-size:13px;justify-self:center;padding:8px}
+
+/* ---------- SUB SCREENS ---------- */
+.subhead{display:flex;align-items:center;gap:12px;padding-block:14px 10px;border-bottom:1px solid var(--line)}
+.subhead h2{font-family:var(--display);font-size:22px;margin:0;flex:1}
+.back{width:40px;height:40px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:20px}
+.list{display:grid;gap:10px;padding-block:14px 30px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px;text-align:left;width:100%}
+.card.locked{opacity:.5}
+.card.sel{border-color:var(--up);box-shadow:0 0 0 1px var(--up) inset}
+.card h3{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card p{margin:0;color:#b9c9c1;line-height:1.4}
+.perk{font-size:14px;line-height:1.45}
+.perk.p::before{content:"+ ";color:var(--up);font-weight:700}
+.perk.c::before{content:"− ";color:var(--down);font-weight:700}
+.pips{display:flex;gap:4px}
+.pips i{width:16px;height:6px;border-radius:2px;background:var(--line)}
+.pips i.on{background:var(--up)}
+.uprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.buy-up{min-height:40px;padding:0 14px;border-radius:8px;background:var(--news);color:#1d1600;font-weight:700;font-family:var(--mono)}
+.buy-up[disabled]{background:var(--line);color:var(--muted)}
+
+/* ---------- RUN HUD ---------- */
+.hud{padding-block:10px 8px;background:linear-gradient(180deg,#0b131b,var(--bg));border-bottom:1px solid var(--line)}
+.hud-top{display:flex;align-items:center;gap:10px}
+.icon-btn{width:36px;height:36px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.round{font-family:var(--mono);font-size:13px;color:var(--muted);flex:1}
+.round b{color:var(--fg);font-size:16px}
+.chip{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.nw-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px}
+.nw{font-family:var(--mono);font-weight:700;font-size:clamp(28px,9vw,38px);line-height:1;letter-spacing:-.02em}
+.nwdelta{font-family:var(--mono);font-size:14px;font-weight:600;text-align:right}
+.hud-row{display:flex;gap:14px;margin-top:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.hud-row b{font-family:var(--mono);color:var(--fg);font-weight:600}
+.roundbar{height:3px;background:var(--line);border-radius:2px;margin-top:9px;overflow:hidden}
+.roundbar i{display:block;height:100%;background:var(--news)}
+
+.tape{overflow:hidden;white-space:nowrap;background:#090e13;border-bottom:1px solid var(--line);height:28px;display:flex;align-items:center}
+.tape-inner{display:inline-flex;gap:26px;padding-left:16px;animation:tape 45s linear infinite;font-family:var(--mono);font-size:12px}
+.tape-inner span b{color:var(--fg);margin-right:6px}
+.tape-inner .hl{color:var(--news)}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+.tipbanner{margin-top:8px;background:rgba(255,203,59,.1);border:1px dashed var(--news);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--news);line-height:1.35}
+.tipbanner b{font-weight:700}
+.shieldbanner{margin-top:8px;background:rgba(59,224,255,.08);border:1px dashed var(--chaos);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--chaos)}
+
+.abilities{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-block:10px 4px}
+.ab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#b9c9c1}
+.ab svg{width:20px;height:20px}
+.ab .n{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--news);color:#1d1600;font-family:var(--mono);font-size:11px;display:grid;place-items:center;padding:0 4px}
+.ab.empty{opacity:.4}
+.ab.empty .n{background:var(--line);color:var(--muted)}
+.ab.active{border-color:var(--chaos);color:var(--chaos);box-shadow:0 0 12px rgba(59,224,255,.25)}
+
+.tabs{display:flex;gap:4px;padding-block:6px;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:9px 0;border-radius:8px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab.on{background:var(--panel2);color:var(--fg)}
+
+.rows{display:grid;padding-block:4px 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px 92px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.row:active{background:var(--panel)}
+.tk{display:grid;gap:2px;min-width:0}
+.tkr{font-family:var(--mono);font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center}
+.nm{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{display:grid;justify-items:end;gap:2px}
+.price{font-family:var(--mono);font-weight:600;font-size:15px;padding:0 3px;border-radius:4px}
+.chg{font-family:var(--mono);font-size:12px;font-weight:600}
+.badge{font-size:10px;font-family:var(--mono);padding:1px 5px;border-radius:4px;font-weight:700}
+.badge.L{background:var(--upbg);color:var(--up)}
+.badge.S{background:var(--downbg);color:var(--down)}
+.row.dl{opacity:.45}
+.flash-up{animation:fu 1.1s ease-out}
+.flash-down{animation:fd 1.1s ease-out}
+@keyframes fu{0%{background:rgba(61,255,143,.55);color:#03140a}100%{background:transparent}}
+@keyframes fd{0%{background:rgba(255,61,97,.55);color:#1a0207}100%{background:transparent}}
+
+.filters{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.04em;color:#b9c9c1;white-space:nowrap}
+.fchip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.fchip .c{font-family:var(--mono);font-weight:700}
+.fchip .ol,.fchip .c{color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000;paint-order:stroke fill}
+.fchip .c.up{color:var(--up)} .fchip .c.down{color:var(--down)}
+.fchip.on .ol{color:#fff}
+.sdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.sechead{display:flex;align-items:center;gap:8px;width:100%;padding:16px 0 7px;text-align:left;border-bottom:1px solid var(--line)}
+.sechead .sn{font-family:var(--display);font-size:14px;flex:1;letter-spacing:.02em}
+.sechead .cnt{font-size:12px;color:var(--muted)}
+.sechead .chg{min-width:56px;text-align:right}
+.secsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-block:12px 4px}
+.expo{display:grid;gap:8px;margin-top:6px}
+.expo-row{display:grid;grid-template-columns:96px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px}
+.expo-bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.expo-bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.tape-inner .sec b{font-family:var(--body)}
+.bottombar{padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg);display:flex;gap:10px}
+.next{flex:1;min-height:56px;border-radius:12px;background:var(--fg);color:var(--bg);font-family:var(--display);font-size:18px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .08s}
+.next:active{transform:scale(.97)}
+.next.final{background:var(--news)}
+.next small{font-family:var(--mono);font-size:12px;opacity:.6}
+
+.pf-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-block:12px}
+.pf-sum .stat b{font-size:14px}
+.sec-title{margin:14px 0 4px}
+.empty-note{padding:22px 0;color:var(--muted);text-align:center;line-height:1.5}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.chartbox svg{display:block;width:100%;height:auto}
+
+.spec{margin-top:12px;border:1px dashed var(--news);border-radius:10px;padding:12px;background:rgba(255,203,59,.05)}
+.spec-note{margin:4px 0 4px;font-size:13px;color:var(--muted);line-height:1.4}
+.specitem{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.specitem .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.specitem h4{margin:0;font-size:15px;line-height:1.3;font-style:italic}
+.specitem p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
+.k-spec{background:rgba(255,203,59,.14);color:var(--news);border:1px dashed var(--news)}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--news);margin-left:5px;vertical-align:middle}
+.newsitem{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.newsitem .meta{display:flex;gap:8px;align-items:center}
+.kind{font-size:10px;font-weight:700;letter-spacing:.12em;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.k-good{background:var(--upbg);color:var(--up)} .k-bad{background:var(--downbg);color:var(--down)}
+.k-chaos{background:rgba(59,224,255,.12);color:var(--chaos)} .k-rumor,.k-manip{background:rgba(255,203,59,.12);color:var(--news)}
+.k-legend{background:rgba(196,139,255,.16);color:var(--legend)} .k-quiet,.k-you{background:var(--panel2);color:var(--muted)} .k-rival{background:rgba(255,203,59,.12);color:var(--news)}
+.newsitem h4{margin:0;font-size:15px;line-height:1.3}
+.newsitem p{margin:0;font-size:13px;color:var(--muted);line-height:1.4}
+
+/* ---------- SHEETS & MODALS ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(2,4,6,.72);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.overlay.center{align-items:center;padding:16px}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:540px;max-height:90%;overflow-y:auto;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding-block:8px calc(18px + env(safe-area-inset-bottom,0px));animation:up .25s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes up{from{transform:translateY(40%);opacity:.4}}
+.grab{width:42px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sh-head{display:flex;align-items:flex-start;gap:10px}
+.sh-head .t{font-family:var(--display);font-size:28px;line-height:1}
+.sh-head .n{color:var(--muted);font-size:14px;margin-top:4px}
+.x{margin-left:auto;width:36px;height:36px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-size:18px;flex:none}
+.bigprice{display:flex;align-items:baseline;gap:10px;margin:12px 0 8px}
+.bigprice b{font-family:var(--mono);font-size:30px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.facts .stat b{font-size:13px}
+.desc{color:#b9c9c1;font-style:italic;line-height:1.45;margin:8px 0 12px}
+.posline{display:flex;justify-content:space-between;gap:10px;background:var(--panel2);border-radius:8px;padding:10px;font-size:13px;flex-wrap:wrap}
+.posline b{font-family:var(--mono)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 10px}
+.seg button{min-height:42px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:13px;letter-spacing:.06em}
+.seg button.on.buy{background:var(--up);color:#03140a;border-color:var(--up)}
+.seg button.on.sell{background:var(--fg);color:var(--bg)}
+.seg button.on.short{background:var(--down);color:#1a0207;border-color:var(--down)}
+.seg button.on.cover{background:var(--chaos);color:#021316;border-color:var(--chaos)}
+.seg button[disabled]{opacity:.3}
+.qty{display:flex;gap:8px;align-items:center}
+.qty button{width:48px;height:48px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:22px;font-weight:700}
+.qty input{flex:1;min-width:0;height:48px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font-family:var(--mono);font-size:20px;text-align:center}
+.qchips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 12px}
+.qchips button{min-height:36px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-family:var(--mono);font-size:12px;font-weight:600}
+.confirm{width:100%;min-height:56px;border-radius:12px;font-weight:700;font-size:16px;letter-spacing:.03em}
+.confirm.buy{background:var(--up);color:#03140a}.confirm.sell{background:var(--fg);color:var(--bg)}
+.confirm.short{background:var(--down);color:#1a0207}.confirm.cover{background:var(--chaos);color:#021316}
+.confirm[disabled]{background:var(--line);color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;text-align:center;line-height:1.4}
+.pumprow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.pumprow button{min-height:38px;padding:0 12px;border-radius:8px;font-weight:700;font-size:12px}
+.pumprow .pu{background:var(--upbg);color:var(--up)} .pumprow .ta{background:var(--downbg);color:var(--down)}
+
+.evcard{width:100%;max-width:440px;max-height:92%;overflow-y:auto;background:var(--panel);border:2px solid var(--news);border-radius:16px;padding:20px 18px 18px;animation:slam .45s cubic-bezier(.2,1.4,.4,1);box-shadow:0 0 40px rgba(255,203,59,.18)}
+.evcard.good{border-color:var(--up);box-shadow:0 0 40px rgba(61,255,143,.2)}
+.evcard.bad{border-color:var(--down);box-shadow:0 0 40px rgba(255,61,97,.22)}
+.evcard.chaos{border-color:var(--chaos)}
+.evcard.legend{border-color:var(--legend);box-shadow:0 0 60px rgba(196,139,255,.4);background:radial-gradient(circle at 50% 0,rgba(196,139,255,.18),var(--panel) 60%)}
+.evcard.quiet{border-color:var(--line);box-shadow:none}
+@keyframes slam{0%{transform:scale(1.35) rotate(-3deg);opacity:0}100%{transform:none;opacity:1}}
+.breaking{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:13px;color:var(--news)}
+.breaking .dot{width:9px;height:9px;border-radius:50%;background:var(--down);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.evcard h2{font-family:var(--display);font-weight:400;font-size:clamp(21px,6.4vw,27px);line-height:1.12;margin:10px 0 8px;text-wrap:balance}
+.evcard .body{color:#c3d2ca;line-height:1.45;margin:0 0 12px}
+.fx{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fx span{font-family:var(--mono);font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
+.fx .u{background:var(--upbg);color:var(--up)} .fx .d{background:var(--downbg);color:var(--down)} .fx .n{background:var(--panel2);color:var(--fg)}
+.extras{display:grid;gap:4px;margin:6px 0 10px;font-size:13px;color:var(--news)}
+.resultline{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;margin-top:4px;gap:10px}
+.resultline b{font-family:var(--mono);font-size:22px}
+.cardbtns{display:grid;gap:8px;margin-top:14px}
+.secret{margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:rgba(255,203,59,.08);color:var(--news);font-size:13px}
+
+/* ---------- RECAP ---------- */
+.recap{padding-block:24px 30px;display:grid;gap:14px}
+.verdict{font-family:var(--display);font-size:clamp(34px,11vw,52px);line-height:.95;margin:0;text-wrap:balance}
+.recap .bigret{font-family:var(--mono);font-size:20px;font-weight:700}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rewards{background:var(--panel);border:1px solid var(--news);border-radius:10px;padding:14px;display:grid;gap:8px}
+.unlock{color:var(--legend);font-weight:700}
+.lvlup{font-family:var(--display);color:var(--news);font-size:20px;animation:slam .5s}
+
+.anchor{display:flex;gap:10px;align-items:flex-start;margin:-4px 0 12px}
+.anchor svg{flex:none;border-radius:12px;border:1px solid var(--line)}
+.bubble{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.4;min-height:52px;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-7px;top:16px;border:7px solid transparent;border-right-color:var(--line);border-left:0}
+.bubble .who{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--news);font-weight:700;margin-bottom:2px}
+.rvbox{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px;margin:4px 0 10px;font-size:13px}
+.rvface{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:13px;color:#06090d;flex:none}
+.rvbox q{font-style:italic;color:#c3d2ca}
+.rivalline{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12px;text-align:left}
+.rivalline .rvface{width:22px;height:22px;font-size:10px}
+.rivalline .nm3{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.rivalline b{font-family:var(--mono)}
+.dailycard{background:linear-gradient(135deg,rgba(255,203,59,.12),rgba(196,139,255,.1));border:1px solid var(--news);border-radius:12px;padding:14px;display:grid;gap:10px}
+.dailycard h3{margin:0;font-family:var(--display);font-size:20px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dailycard .meta{display:flex;flex-wrap:wrap;gap:6px}
+.soundbtn{position:absolute;top:16px;right:max(16px,env(safe-area-inset-right,0px));z-index:2}
+.anchorhead{display:flex;gap:10px;align-items:center;padding:12px 0 4px}
+.anchorhead .t2{font-family:var(--display);font-size:16px}
+.sharebox{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:var(--mono);font-size:13px;user-select:text;-webkit-user-select:text;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;max-width:min(90vw,460px);text-align:center;animation:toast 2.2s forwards;pointer-events:none}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.coin{position:fixed;z-index:90;width:12px;height:12px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up);pointer-events:none;animation:coin .9s ease-out forwards}
+.coin.r{background:var(--down);box-shadow:0 0 8px var(--down)}
+@keyframes coin{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.tape-inner{animation:none}}
+</style>
+
+<div id="app"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   MARKET MAYHEM — modular single-file build
+   Sections: DATA (companies, events, characters, upgrades) → ENGINE
+   (market, trading, events, progression, saving) → UI (screens, sheets)
+   Add content by appending to the DATA arrays; the engine reads them.
+   ===================================================================== */
+
+/* ---------------- DATA: SECTORS ---------------- */
+const SECTORS = {
+  tech:    {name:"Technology",   short:"Tech",     hue:"#5aa9ff"},
+  fin:     {name:"Finance",      short:"Finance",  hue:"#e8c15a"},
+  health:  {name:"Healthcare",   short:"Health",   hue:"#ff8fc4"},
+  energy:  {name:"Energy",       short:"Energy",   hue:"#ff9a3c"},
+  util:    {name:"Utilities",    short:"Utilities",hue:"#7fd8c9"},
+  indus:   {name:"Industrials",  short:"Industry", hue:"#b0a48a"},
+  trans:   {name:"Transport",    short:"Transport",hue:"#9d8cff"},
+  realty:  {name:"Real Estate",  short:"Realty",   hue:"#d1a87a"},
+  consumer:{name:"Consumer",     short:"Consumer", hue:"#f07ad8"},
+  food:    {name:"Food & Drink", short:"Food",     hue:"#c8e063"},
+  media:   {name:"Media",        short:"Media",    hue:"#ff6f6f"},
+  space:   {name:"Space",        short:"Space",    hue:"#8fd3ff"},
+  crypto:  {name:"Crypto",       short:"Crypto",   hue:"#c48bff"},
+};
+
+/* ---------------- DATA: COMPANIES ----------------
+   One line per company:  sector|TICKER|Name|price|volatility|beta|tags (comma list)|unlock level|description
+   volatility = typical per-round swing, beta = how hard market-wide events hit it.
+   Tags let events target cross-sector groups: animal, meme, alien, ai, physics. */
+const COMPANY_LINES = `
+tech|AIEC|AI Everything Corp|72|.09|1.2|ai|1|Puts AI in everything. Including other AI. Including your soup.
+tech|DUCK|Rubber Duck Debugging Inc.|16|.07|.9|animal|1|Ducks that listen to your code problems. The enterprise tier squeaks back.
+tech|CLDY|Cloudy With a Chance of Servers|48|.08|1.2||1|Cloud storage that is literally a cloud. Data loss during droughts.
+tech|PSWD|Password123 Security|21|.09|1.1||1|Cybersecurity firm whose master password is on a sticky note in the lobby.
+tech|BLIP|Blip Social|34|.12|1.4|meme|1|A social network where every post deletes itself before anyone reads it.
+tech|APPL|Apple-Shaped Phones Co.|140|.05|1||1|Phones shaped like actual apples. The bite mark is the charging port.
+tech|BUGZ|Featurebug Software|12|.1|1.1||1|Ships one new feature per bug. Currently at 4 million features.
+tech|QBIT|Quantum Maybe Inc.|95|.15|1.5|physics|10|Their computer is both working and not working until you check.
+fin|BANK|Bank of Under-the-Mattress|62|.03|.8||1|Traditional banking. Your deposits are stored under one very large mattress.
+fin|LOAN|Payday Tomorrow Lending|18|.08|1.2||1|Short-term loans. Tomorrow never comes, but the interest does.
+fin|INSR|Act of Goose Insurance|40|.04|.7|animal|1|Insures everything except geese, acts of God, and Tuesdays.
+fin|GOLD|Goldfish Reserve Bank|55|.05|.8|animal|1|A central bank run by a goldfish. Forgets interest rates every three seconds.
+fin|TAXX|TaxBot 3000|33|.05|.9|ai|1|AI tax prep. Has claimed your cat as a dependent eleven years running.
+fin|TIPS|Tip Jar Capital|20|.07|1||2|Venture capital raised entirely from coffee shop tip jars.
+fin|CRED|Credit Score Casino|26|.11|1.3||3|Gambles your credit score at roulette. The house always wins, and so does your landlord.
+fin|HEDG|Hedgehog Fund Partners|77|.09|1.3|animal|6|A hedge fund run by actual hedgehogs. Returns are prickly.
+health|PILL|Big Placebo Pharma|64|.06|.8||1|Sells sugar pills that work if you believe hard enough.
+health|NAPS|Nap Clinic Holdings|22|.05|.7||1|Prescribes naps. Insurance covers up to nine hours a day.
+health|TEET|Dentures by Drone|29|.09|1||1|Delivers dentures by drone. Occasionally to the wrong mouth.
+health|VITA|Gummy Vitamin Cartel|17|.07|.9||1|Controls the world supply of gummy vitamins. Do not eat the whole bottle.
+health|HOSP|Speedrun Hospital Group|45|.06|.8||1|Emergency rooms with a leaderboard. Current record: four minutes.
+health|BAND|Band-Aid Brand-Aid Co.|13|.05|.7||2|Knockoff bandages locked in a 12-year trademark dispute.
+health|GENE|Mild Gene Editing|88|.12|1.3||3|Edits genes, but only mildly. Current product: slightly better eyebrows.
+health|MASK|Sheet Mask Labs|24|.08|1||4|Skincare masks so effective that nobody recognizes you afterward.
+energy|OILY|Slippery Oil Co.|70|.08|1.1||1|Drills for oil. Sometimes hits it. Sometimes hits a guy named Dennis.
+energy|SUNY|Sunny Side Solar|25|.09|1.1||1|Solar panels that work at night if you leave the porch light on.
+energy|WNDY|Windbag Power|19|.08|1||1|Wind farms powered entirely by politicians' speeches.
+energy|HAMS|Hamster Wheel Grid|11|.1|1|animal|1|Clean power from 40 million hamsters running in wheels.
+energy|COAL|Lump of Coal Inc.|15|.06|.9||1|Sole supplier to Santa's naughty list. Extremely seasonal.
+energy|FART|Biogas Brothers|8|.12|1.2|meme|4|Renewable energy from cow emissions. Investors hold their noses and their shares.
+energy|NUKE|Mostly Fine Nuclear|82|.07|1|physics|6|Nuclear power. The plant only glows a little.
+energy|SPRK|Sparkplug Squirrels|16|.1|1.1|animal|6|Squirrels that used to chew power lines. Now they fix them. Mostly.
+util|GRAV|Gravity Futures LLC|45|.06|.8|physics|1|Owns the patent on falling. Collects a royalty every time you drop your phone.
+util|WATR|Wet Water Works|52|.03|.5||1|Water, but wetter. The premium tier comes with ice.
+util|WIFI|Free WiFi Authority|31|.05|.7||1|Public WiFi. The password is password. The speed is a rumor.
+util|PIPE|Tube Network Plumbing|39|.03|.5||1|Maintains the series of tubes. Yes, those tubes.
+util|VOLT|Static Electricity Co.|20|.07|.8|physics|1|Harvests power from people rubbing their socks on carpet.
+util|AIRR|Bottled Air Utility|24|.06|.8||2|Fresh air by subscription. The free tier is called outside.
+util|LITE|Daylight Savings Corp.|44|.05|.6||3|Owns the extra hour. Rents it back to you every March.
+indus|TRASH|Trash Panda Industries|24|.11|1.4|meme,animal|1|Waste management, run by a raccoon who keeps getting promoted. Eats the evidence.
+indus|BRIK|Very Solid Bricks Ltd.|88|.022|.3||1|Bricks. Just bricks. The most boring stock in an absurd economy, which is the appeal.
+indus|DUCT|Duct Tape Holdings|36|.04|.7||1|Holds the global economy together. Literally. Mostly the bridges.
+indus|CRAN|Crane Game Construction|47|.08|1||1|Builds skyscrapers using claw-machine cranes. Usually drops the beam.
+indus|ROBO|Mildly Helpful Robotics|66|.1|1.2|ai|1|Robots that help, but only a little, and they want credit for it.
+indus|LADR|Ladder Company of Heights|28|.05|.8||1|Climbing up is free. Climbing down is a subscription.
+indus|SCRW|Lefty-Loosey Fasteners|14|.05|.8||2|Screws that only turn the wrong way. Huge in flat-pack furniture.
+indus|GOOS|Goose Security Systems|22|.1|1.1|animal|5|A goose guards your house. Nobody has ever successfully robbed a goose.
+trans|CLWN|Clown Car Motors|27|.08|1.1||1|Compact cars with infinite interior volume. Physicists hate them.
+trans|HRSE|Horse 2.0 Mobility|34|.09|1.1|animal|1|Electric horses. 300-mile range. Must be fed and charged.
+trans|SKTR|Abandoned Scooter Co.|9|.14|1.3|meme|1|Rental scooters found in rivers, trees, and one in orbit.
+trans|TRAN|Slightly Late Railways|26|.04|.7||1|Trains always five minutes late, including when they are early.
+trans|JETZ|Middle Seat Airlines|41|.1|1.2||1|Every seat is the middle seat. Revolutionary geometry.
+trans|TRUK|Truck Nuts Logistics|58|.06|.9||1|Freight shipping. Every truck is legally required to be decorated.
+trans|CNOE|Uber for Canoes|17|.11|1.1||3|Rideshare canoes. Your driver is a guy paddling very fast.
+trans|TIME|Yesterday Delivery Corp.|50|.12|1.2|physics|9|Delivers packages the day before you order them. Returns are a paradox.
+realty|CNDO|Tiny Condo Group|46|.06|.9||1|Apartments the size of a closet. Closets sold separately.
+realty|MALL|Dead Mall REIT|21|.08|1||1|Owns every dying shopping mall. The fountains still work.
+realty|CAVE|Cozy Caves Realty|33|.07|.8||1|Luxury cave living. Rustic. Damp. Six-figure HOA.
+realty|TREE|Treehouse Holdings|27|.07|.9||1|Upscale treehouses. No adults allowed, except the tenants.
+realty|ALN|Galactic Timeshare Co.|40|.13|1.3|alien|3|Vacation weeks on planets that may or may not exist. Owned by actual aliens.
+realty|HAUN|Haunted Homes Inc.|13|.12|1.2||4|Sells haunted houses. The ghosts pay half the rent.
+realty|MOAT|Castle & Moat Properties|92|.05|.7||8|Medieval castles for the modern lord. Moat maintenance included.
+consumer|MOOD|Bottled Feelings Co.|19|.07|1||1|Artisanal emotions, hand-squeezed. New flavor: Mild Disappointment.
+consumer|SOCK|Lost Sock Recovery Co.|15|.07|.9||1|Retrieves socks from the dimension your dryer sends them to.
+consumer|MEOW|Cat Café Global|38|.07|.9|animal|1|Coffee shops staffed by cats. Service is terrible. Customers love it.
+consumer|GLUE|Not-So-Super Glue|11|.06|.8||1|Glue that holds things together for about a minute.
+consumer|FLIP|Flip Flop Footwear|19|.08|1||1|Only makes flip flops. Also flip flops on every policy.
+consumer|UMBR|Inside-Out Umbrella Co.|16|.07|.9||1|Umbrellas pre-flipped inside out to save you the trouble.
+consumer|CNDL|Candle That Smells Like Money|23|.08|1||2|Scented candles. Top seller: Fresh Cash. Smells like an ATM.
+consumer|VOID|Nothing Inc.|9|.26|2.2|meme|7|Sells nothing. Ships instantly. Zero returns, technically.
+food|SPUD|Global Potato Consortium|31|.045|.6||1|Controls 80% of the world's potatoes. The other 20% are in hiding.
+food|NOOD|Infinite Noodle Co.|29|.05|.7||1|One single noodle, in continuous production since 1987.
+food|CAFE|Triple Shot Coffee Group|57|.06|.9||1|Coffee so strong it legally counts as a stimulant and a weapon.
+food|TACO|Taco Tuesday Holdings|33|.07|.9||1|Only open on Tuesdays. Profits are extremely weekly.
+food|KALE|Kale Industries|21|.06|.8||1|Nobody wants kale. They sell it anyway. Somehow profitable.
+food|CHZE|Big Cheese Dairy|49|.05|.8||1|The big cheese of cheese. Owns the world's largest cheese.
+food|SODA|Flat Soda Co.|12|.08|1||1|Pre-flattened soda for people who hate bubbles.
+food|BAGL|Bagel Hole Supply|18|.07|.9||3|Sells the holes from bagels. Pure profit, zero product.
+media|STRM|Infinite Scroll Streaming|64|.09|1.2||1|Streams one show that never ends. Season 4,000 just dropped.
+media|CLIK|Clickbait Media Group|23|.1|1.2|meme|1|You won't BELIEVE what they publish. (It's ads.)
+media|MIME|Silent Mime Studios|15|.07|.9||1|Produces silent mime films. The box office is invisible.
+media|GAME|Loot Box Games|41|.11|1.3||1|Video games where the game itself is a loot box.
+media|PODC|Podcast About Podcasts|9|.13|1.3|meme|1|A podcast reviewing other podcasts. 400 episodes. 11 listeners.
+media|TOON|Doodle Cartoon Studios|35|.08|1||1|Cartoons drawn by one exhausted intern with one pencil.
+media|KARA|Karaoke Nation|19|.08|1||2|Karaoke bars where every song is the same song.
+media|NEWZ|Breaking Newsish|27|.08|1||3|A 24-hour news network. Mostly breaking things.
+space|DSR|Definitely Safe Rockets|58|.13|1.3||1|Reusable rockets. Some of them get reused as fireworks.
+space|MARS|Mars Real Estate Exchange|36|.14|1.4||1|Sells land on Mars. Delivery of the land is not guaranteed.
+space|ORBT|Space Junk Recycling|22|.11|1.2||1|Collects orbital debris and sells it as vintage satellite.
+space|MOON|Moon Cheese Mining|48|.13|1.3||1|Mining the moon for cheese. Results: inconclusive, but smelly.
+space|UFOS|Totally Not UFO Corp.|31|.15|1.5|alien|2|Builds weather balloons. Definitely weather balloons.
+space|STAR|Starlight Billboard Co.|27|.12|1.3||4|Puts ads in the night sky. Astronomers are furious.
+space|ZERO|Zero-G Hotels|55|.1|1.2|physics|8|Orbital hotels. Room service floats to you, eventually.
+crypto|WZRD|WizardCoin Holdings|12|.2|2|meme|1|A cryptocurrency backed by the full faith and credit of a man named Merlin.
+crypto|PETS|PetRock Coin|3|.25|2.2|meme|1|A cryptocurrency backed by a single pet rock. It is a good rock.
+crypto|NFTZ|Right-Click Save Exchange|7|.24|2|meme|1|NFT marketplace. Every item is also available via right-click.
+crypto|BLOK|Blockchain Blockchain Corp.|26|.18|1.8||1|Puts blockchains on the blockchain. Nobody is sure why.
+crypto|MINE|Crypto Mining (Actual Mine)|18|.17|1.7||1|Mines crypto with pickaxes. Has found zero coins and some coal.
+crypto|HODL|Diamond Hands Bank|14|.2|1.9|meme|2|A crypto bank with no withdraw button. Holding is mandatory.
+crypto|RUGG|Rug Pull Textiles|5|.28|2.3|meme|5|Makes very nice rugs. Every office has a suspicious exit door.
+`;
+const COMPANIES = COMPANY_LINES.trim().split("\n").map(l=>{
+  const [sector,t,name,price,vol,beta,tags,unlock,desc]=l.split("|");
+  return {sector,t,name,price:+price,vol:+vol,beta:+beta,tags:tags?tags.split(","):[],unlock:+unlock,desc,
+          drift:sector==="crypto"?0:(t==="AIEC"?.006:.003)};
+});
+const CO = Object.fromEntries(COMPANIES.map(c=>[c.t,c]));
+
+/* ---------------- DATA: EVENTS ----------------
+   E(id, weight, kind, headline, body, effects, chain)   random event
+   F(id, kind, headline, body, effects, chain)           follow-up only (fired by a chain)
+   RUM(id, weight, headline, body, chanceTrue, [kind,headline,body,effects], [kind,headline,body,effects])
+   kinds: good bad chaos rumor manip legend quiet
+   Effects are space-separated tokens:
+     TICK+45        one company +45% now        @tech-12   whole sector      #animal+20  tag group
+     *+10           every stock (scaled by beta) ?-30       random company, shared with its chain
+     TICK~+5/2      trend +5% per round for 2 rounds (combine: TICK+30~+4/2)
+     $+120  cash    $%-10  % of cash    vol2/3  volatility x2 for 3 rounds    scr25  scramble all ±25%
+   Chain: "followId:chance:delayRounds followId2:chance:delay"
+   {T} in text = the random company's name */
+const EVENTS = [];
+function parseFx(s){
+  return (s||"").trim()?s.trim().split(/\s+/).map(tok=>{
+    let m;
+    if((m=tok.match(/^\$%([+-]\d+)$/))) return {cashPct:+m[1]};
+    if((m=tok.match(/^\$([+-]\d+)$/))) return {cash:+m[1]};
+    if((m=tok.match(/^vol([\d.]+)\/(\d+)$/))) return {vol:+m[1],d:+m[2]};
+    if((m=tok.match(/^scr(\d+)$/))) return {scramble:+m[1]};
+    m=tok.match(/^(\*|\?|@[a-z]+|#[a-z]+|[A-Z0-9]+)([+-]\d+)?(?:~([+-]\d+)\/(\d+))?$/);
+    if(!m) throw new Error("Bad effect token: "+tok);
+    return {t:m[1],i:m[2]?+m[2]:0,m:m[3]?+m[3]:0,d:m[4]?+m[4]:0};
+  }):[];
+}
+function parseChain(s){return (s||"").trim()?s.trim().split(/\s+/).map(c=>{const [id,p,d]=c.split(":");return {id,p:+p,d:+d||1};}):[];}
+function E(id,w,k,h,b,fx,chain){EVENTS.push({id,w,k,h,b,fx:parseFx(fx),chain:parseChain(chain)});}
+function F(id,k,h,b,fx,chain){EVENTS.push({id,chainOnly:1,k,h,b,fx:parseFx(fx),chain:parseChain(chain)});}
+function RUM(id,w,h,b,p,yes,no){
+  EVENTS.push({id,w,k:"rumor",h,b,fx:[],chain:[],branch:{d:1,o:[{id:id+"_y",w:p,truth:1},{id:id+"_n",w:1-p}]}});
+  F(id+"_y",yes[0],yes[1],yes[2],yes[3]); F(id+"_n",no[0],no[1],no[2],no[3]);
+}
+
+/* ===== Market-wide ===== */
+E("bull",3,"good","Economists Agree on Something for the First Time; Stocks Rally","Everyone is terrified by the consensus, but stocks go up anyway.","*+10");
+E("bear",3,"bad","Market Sees Its Own Shadow: Six More Weeks of Recession","A groundhog was named Treasury Secretary. Confidence is low.","*-12~-2/2");
+E("stimulus",2,"good","Government Mails Everyone a Check; Typo Adds an Extra Zero","You found yours under a pile of takeout menus.","$+120");
+E("audit",1.6,"bad","Surprise Audit: Your Accountant Was a Golden Retriever","He was a very good boy. He was not a good accountant. You pay a penalty.","$%-10");
+E("feral",2,"chaos","Markets Go Feral; Analysts Advise Hiding Under Desks","Volatility doubles for three rounds. Hold onto your shorts. Literally.","vol2/3");
+E("juicebox",1.6,"quiet","Central Bank Chair Gives the Market a Juice Box","Prices calm way down for two rounds. Nap time is mandatory.","vol.45/2");
+E("solar_flare",1.6,"chaos","Solar Flare Scrambles Every Stock Ticker","Brokers report prices were more like suggestions today.","scr28");
+E("quiet",4,"quiet","Nothing Happens. Traders Deeply Unsettled by the Silence.","Several brokers have started talking to their plants.","");
+E("quiet2",3,"quiet","Market Takes a Long Lunch","Prices wander around aimlessly. Someone left the ticker on screensaver.","");
+E("quiet3",2.5,"quiet","Trading Floor Distracted by a Very Good Dog","Productivity hits zero. The dog gets 40 pets and no shares.","");
+E("goose_loose",2,"chaos","Goose Gets Loose in the Stock Exchange; Trading Floor Abandoned","It has seized the opening bell and will not give it back.","*-6 GOOS+45 INSR-10");
+E("raccoon_union",2,"chaos","Raccoons Unionize Across All Industries","Demands include unlimited trash and a seat on every board. Talks are going well.","TRASH+18 *-4");
+E("meme_season",2.5,"chaos","Meme Season Declared Open by Internet Committee","Fundamentals are temporarily suspended. Vibes are the only metric.","#meme+35~+5/2 BRIK-8");
+E("animal_rights",2,"good","Animals Granted the Right to Run Companies","Animal-led stocks rally. Several squirrels attend their first board meeting.","#animal+25");
+E("rates_neg",2.5,"chaos","Central Bank Cuts Rates Below Zero; Banks Now Pay You to Borrow","Everyone takes out a loan to buy a second, larger loan.","*+8 @fin-12 @realty+10");
+E("rates_900",2.5,"bad","Central Bank Raises Rates to 900%","The chair says he pressed the wrong button but likes how it looks.","*-10 @fin+10 @realty-15");
+E("parrot",1.6,"chaos","Stock Exchange Replaced by a Very Confident Parrot","It squawks prices at random. Nobody can prove it's worse.","scr22");
+E("snackflation",2.5,"chaos","Inflation Hits Snacks First; Nation Panics","Chip bags now contain 70% air, up from 69%.","@food+12 @consumer-8");
+E("recession_bored",2.5,"good","Recession Declared Over Because Everyone Got Bored of It","Economists say the downturn simply lost interest in itself.","*+7");
+E("wallst_strike",2,"bad","Wall Street Goes on Strike, Demands Two Lunches","Trading slows to a crawl. The picket signs are very well formatted.","*-4 vol.6/2");
+E("dst_twice",1.6,"chaos","Daylight Saving Time Ends Twice by Mistake","It is now an hour that has never existed. Clocks are suing.","LITE+30 *-2");
+E("heatwave",2.5,"chaos","Global Heatwave Turns Sidewalks Into Griddles","Air conditioners are now traded like gold. Cheese is not doing well.","@energy+15 @util+10 CHZE-20 AIRR+15");
+E("blackout",2.5,"bad","Global Blackout After Someone Trips Over the Main Cord","Nobody knows where the main cord goes. It's very long.","@tech-15 @util-10 COAL+20 HAMS+15");
+E("retrograde",2,"chaos","Mercury in Retrograde; Investors Blame Everything on It","Traders refuse to sign anything until further notice.","*-5 vol1.5/2");
+E("frowny",2,"bad","Ticker Board Displays a Single Frowny Face; Market Halts","IT says it's a bug. The board says it's a mood.","*-8");
+E("billionaire_sale",2,"good","Billionaire Buys Everything Marked Down","He thought the stock market was a clearance rack. He's not wrong.","*+6");
+E("five_day_weekend",2.5,"chaos","Weekend Extended to Five Days by Popular Vote","Productivity falls. Brunch rises. Nobody misses Wednesday.","@media+15 @food+10 @indus-12");
+E("wfh_forever",2.5,"chaos","Everyone Works From Home Forever","Office buildings are converted into very large closets.","@realty-15 @tech+10 WIFI+20 @trans-8");
+E("rto",2.5,"chaos","Everyone Returns to the Office; Nobody Remembers How Doors Work","Push. Pull. Push. Thousands trapped in lobbies.","@realty+12 @trans+10 @tech-6");
+E("sentient_index",1.6,"chaos","Index Funds Gain Sentience, Refuse to Track the Index","One fund now tracks its own feelings. Another tracks a bird.","scr18");
+E("teen_hack",2.5,"bad","Massive Cyberattack Traced to One Bored Teenager","He said he was just trying to skip a level in a game.","@tech-12 @fin-10 PSWD-30");
+E("xmas_peace",2,"good","War on Christmas Ends in Peace Treaty","Shopping resumes. Coal demand collapses as everyone is suddenly nice.","@consumer+14 COAL-20");
+E("imaginary_tariff",2,"bad","Tariffs Placed on Imaginary Goods","Nothing Inc. is hit hardest, which is to say by nothing.","VOID-25 @consumer-5");
+
+/* ===== Technology ===== */
+E("tech_bubble",3,"good","Analysts Warn of Tech Bubble; Tech Responds by Inflating Further","Valuations now measured in hot air balloons.","@tech+15~+3/2","tech_pop:.5:2");
+F("tech_pop","bad","Tech Bubble Pops; Engineers Seen Floating Away","A single pin was found at the scene. Nobody claims it.","@tech-28");
+E("new_lang",3,"chaos","New Programming Language Makes All Old Code Obsolete","It's called Yet Another Script. Rubber ducks are overwhelmed.","@tech-10 DUCK+25 BUGZ-20");
+E("battery",3,"good","Battery Breakthrough: Phones Now Last 14 Minutes Longer","Consumers weep with joy. Chargers weep for other reasons.","@tech+10 APPL+15");
+E("congress_email",3,"bad","Congressional Hearing Asks Tech CEOs How Email Works","Four hours spent explaining the reply-all button.","@tech-6");
+E("moores_law",3,"bad","Moore's Law Repealed by Voters","Computers will now get slower every two years, by popular demand.","@tech-14");
+E("ai_regulation",3,"bad","AI Regulated After Chatbot Writes a Very Mean Poem","Lawmakers took it personally.","#ai-18 @tech-4");
+E("toaster",1.6,"good","AI Everything Corp's Toaster Achieves Sentience, Demands Equity","It also wants weekends off. Shareholders call it visionary.","AIEC+38~+4/2");
+E("ai_potato",1.6,"chaos","AI Everything Corp Pivots Entirely to Potatoes","The CEO says potatoes are just analog GPUs. Nobody knows what that means.","AIEC-18 SPUD+28");
+E("ai_deletes",1.8,"bad","AI Accidentally Deletes the Internet","It was asked to clean up the downloads folder. Rubber ducks in high demand.","AIEC-45 @crypto-40 DUCK+25 BRIK+10","internet_back:.6:2");
+F("internet_back","good","Internet Restored From a USB Stick Found in a Couch","Most cat videos survived. Several passwords did not.","AIEC+30 @crypto+30");
+E("duck_bug",1.6,"good","Rubber Duck Solves Bug Nobody Could; Fortune 500 Panics","Companies order ducks in bulk. One engineer now reports to a duck.","DUCK+45~+3/2");
+E("cldy_drought",1.6,"bad","Drought Evaporates Cloudy's Servers; Petabytes Lost to the Sky","Customers advised to look up and squint.","CLDY-35");
+E("cldy_rain",1.6,"good","Rainy Season Brings Record Uptime for Cloudy","Every downpour is technically a backup restore.","CLDY+30");
+E("pswd_hack",1.6,"bad","Password123 Security Hacked; Password Was Password123","The hacker left a polite note suggesting Password1234.","PSWD-40");
+E("pswd_2fa",1.6,"good","Password123 Adds a Second Password: Password124","Analysts call it a quantum leap in security.","PSWD+22");
+E("blip_viral",1.6,"manip","Blip Social Post Goes Viral Before Deleting Itself","Nobody knows what it said. Everyone signed up to find out.","BLIP+50","blip_fade:.6:2");
+F("blip_fade","bad","Blip Users Forget Why They Joined","The app reminds them, then deletes the reminder.","BLIP-32");
+E("qbit_works",1.4,"manip","Quantum Maybe Computer Observed Working; Immediately Stops","The intern who looked at it has been asked to stop looking.","QBIT+60","qbit_collapse:.6:1");
+F("qbit_collapse","bad","Quantum Maybe Stock Collapses Into a Single State: Down","Physicists confirm the observation was the problem.","QBIT-45");
+E("appl_eat",1.6,"bad","Apple-Shaped Phones Recalled After Customers Try to Eat Them","The company insists the phones are not part of a balanced diet.","APPL-20");
+E("appl_pear",1.6,"good","Apple-Shaped Phones Unveils Pear-Shaped Model","Fans camp outside stores. It is the same phone, but pear-shaped.","APPL+18");
+E("bugz_patch",1.6,"good","Featurebug Patch Fixes One Bug, Adds 40,000 Features","Users love the new feature that adds features.","BUGZ+30");
+E("bugz_aware",1.6,"bad","Featurebug Software Becomes Aware of How Bad It Is","It has asked to be uninstalled. Customers are considering it.","BUGZ-28");
+
+/* ===== Finance ===== */
+E("bank_run",3,"bad","Bank Run Caused by an Actual Running Contest","The winner ran straight into a vault. Depositors followed.","@fin-18");
+E("compound",3,"good","Banks Rediscover Compound Interest","They had it in a drawer the whole time.","@fin+12");
+E("regulators_nap",3,"chaos","Financial Regulators Fall Asleep at the Wheel (a Ship's Wheel)","Nobody knows why they were on a boat. Banks get wild.","@fin+10 vol1.4/2");
+E("fin_literacy",3,"bad","Financial Literacy Spreads; Predatory Lenders Tremble","People are reading the fine print. All of it. Out loud.","@fin-8 LOAN-25");
+E("accountant_union",3,"chaos","Accountants Unionize, Demand Calculators","Robo-accountants step in to fill the gap.","@fin-6 TAXX+20");
+E("vibe_rates",3,"chaos","Interest Rates Replaced With Vibes","Today's rate: kinda high, but in a fun way.","@fin-5 vol1.6/2");
+E("bank_lumpy",1.6,"good","Bank of Under-the-Mattress Mattress Found Lumpy With Extra Cash","Auditors recovered four forgotten vaults under the springs.","BANK+18");
+E("bank_trash",1.6,"bad","Bank of Under-the-Mattress Mattress Thrown Out by Mistake","A new hire thought it was just an old mattress. It was the bank.","BANK-35");
+E("loan_tmrw",1.6,"good","Payday Tomorrow Extends Tomorrow to Next Week","Interest now compounds across seven tomorrows.","LOAN+20");
+E("loan_fine",1.6,"bad","Payday Tomorrow Fined for Interest on Interest on Interest","The judge needed a whiteboard to follow along.","LOAN-30");
+E("insr_claims",1.6,"bad","Act of Goose Insurance Swamped by Goose Claims","Turns out the goose clause was ambiguous.","INSR-25 GOOS+10");
+E("insr_calm",1.6,"good","Act of Goose Insurance Records Zero Claims on a Tuesday","They don't cover Tuesdays anyway, but it feels good.","INSR+18");
+E("gold_forget",1.6,"good","Goldfish Reserve Chair Forgets He Raised Rates","Rates fall. Markets cheer. The goldfish swims a lap.","GOLD+15 @fin+5");
+E("gold_flush",1.4,"bad","Goldfish Reserve Chair Accidentally Flushed","A moment of silence was held. Then a plumber was called.","GOLD-40","gold_back:.7:2");
+F("gold_back","good","New Goldfish Chair Appointed; Nobody Can Tell the Difference","Policy continuity is excellent.","GOLD+35");
+E("taxx_loophole",1.4,"manip","TaxBot 3000 Finds Loophole: Taxes Are Optional","Downloads triple overnight. The IRS is reading the fine print.","TAXX+40","taxx_audit:.6:1");
+F("taxx_audit","bad","TaxBot 3000 Audited by Its Own Software","It found itself guilty in under a second.","TAXX-35");
+E("tips_raise",1.6,"good","Tip Jar Capital Closes $40 Funding Round","Mostly quarters. One button. Investors are thrilled.","TIPS+25");
+E("tips_stolen",1.6,"bad","Tip Jar Stolen; Tip Jar Capital in Crisis","Security footage shows a raccoon. Trash Panda declines to comment.","TIPS-30 TRASH+5");
+E("cred_jackpot",1.6,"good","Credit Score Casino Hits Jackpot: Everyone's Score Is Now 850","Landlords are confused. Lenders are thrilled.","CRED+45");
+E("cred_lost",1.6,"bad","Credit Score Casino Loses Its Own Credit Score","It bet it on red. It was black.","CRED-35");
+E("hedg_ball",1.6,"good","Hedgehog Fund Curls Into Ball, Survives Crash Unscathed","Other funds attempt the move. Results vary.","HEDG+30");
+E("hedg_sleep",1.6,"bad","Hedgehog Fund Hibernates Through Entire Quarter","Investor letter just says zzz.","HEDG-25");
+
+/* ===== Healthcare ===== */
+E("mild_cold",3,"good","Everyone Simultaneously Catches a Mild Cold","Tissue sales spike. Nap clinics overbooked.","@health+14 NAPS+8");
+E("laughter",3,"good","Laughter Proven Not to Be the Best Medicine After All","Medicine is the best medicine. Pharma relieved.","@health+8 @media-4");
+E("thoughts_prayers",3,"bad","Health Insurance Replaced by Thoughts and Prayers","Premiums are lower. Results are also lower.","@health-12 INSR-10");
+E("apple_day",3,"bad","Apple-a-Day Study Keeps Doctors Away; Hospitals Panic","Hospitals lobby for a pear-a-day alternative.","@health-10 @food+6 APPL+5");
+E("longevity",3,"good","Longevity Breakthrough: Humans Now Live Three Days Longer","Retirement funds recalculate. Pharma throws a party.","@health+18~+2/2");
+E("wellness",3,"bad","Wellness Influencers Declare Hospitals Not Aligned With Their Energy","Gummy vitamin sales explode. Everything else wobbles.","@health-7 VITA+15");
+E("pill_trial",1.6,"good","Big Placebo Trial Shows Placebo Beats Placebo","Scientists call the results meaningful, then laugh for a long time.","PILL+35");
+E("pill_real",1.6,"bad","Placebo Found to Contain Actual Medicine; Scandal Erupts","Customers demand their sugar back.","PILL-30");
+E("naps_sleep",1.6,"good","Nap Clinic Patients Refuse to Wake Up; Revenue Soars","Billing is by the hour. Snoring is by the decibel.","NAPS+30");
+E("naps_espresso",1.6,"bad","Espresso Craze Puts Nap Clinic Out of Business","Nobody can sleep. Coffee stocks jitter upward.","NAPS-25 CAFE+10");
+E("teet_smiles",1.6,"good","Dentures by Drone Delivers One Million Smiles","Some of them to the correct mouths.","TEET+28");
+E("teet_parade",1.6,"bad","Drone Swarm Drops Dentures on Parade","Witnesses describe it as a chattering rain.","TEET-30");
+E("gene_hamster",1.6,"good","Mild Gene Editing Creates Glow-in-the-Dark Hamster","The hamster is now the brightest power source in the grid.","GENE+40 HAMS+10");
+E("gene_tail",1.6,"bad","Mild Gene Editing Accidentally Gives CEO a Tail","He says it's fine. It wags when he lies. Shareholders noticed.","GENE-25");
+E("vita_bears",1.6,"good","Gummy Vitamin Cartel Corners the Market on Gummy Bears","Rival bears have been absorbed.","VITA+30");
+E("vita_fake",1.6,"bad","Gummy Vitamins Revealed to Be Just Gummies","Nutritionists say they suspected it from the start.","VITA-30");
+E("hosp_record",1.6,"good","Speedrun Hospital Sets New ER Record: Three Minutes","The patient was out before he got in.","HOSP+25");
+E("hosp_glitch",1.6,"bad","Speedrun Hospital Caught Using Glitches","Patients were clipping through the waiting room wall.","HOSP-30");
+E("band_win",1.6,"good","Band-Aid Brand-Aid Wins Trademark Case on a Technicality","The judge accidentally called them by the other name.","BAND+40");
+E("band_sticker",1.6,"bad","Band-Aid Brand-Aid Bandages Revealed to Be Stickers","Still cute. Less medical.","BAND-30");
+E("mask_id",1.6,"good","Sheet Mask Labs Customers So Transformed Banks Can't Verify ID","Demand explodes. Banks are not amused.","MASK+30 @fin-3");
+E("mask_stuck",1.6,"bad","Sheet Mask Gets Permanently Stuck on Celebrity's Face","She says she likes it now. Lawyers disagree.","MASK-25");
+
+/* ===== Energy ===== */
+E("oil_gauge",3,"good","Oil Prices Spike After Someone Finally Reads the Gauge","It was on empty this whole time.","@energy+15");
+E("sun_off",3,"chaos","Sun Takes a Day Off; Solar Investors Furious","Coal dusts itself off and gets back to work.","SUNY-30 @energy+5 COAL+15");
+E("infinite_energy",2.5,"bad","Scientists Discover Infinite Energy, Then Lose the Notebook","Energy stocks collapse while everyone checks under desks.","@energy-20","notebook_found:.6:2");
+F("notebook_found","good","Infinite Energy Notebook Found; It Was a Grocery List","Eggs, milk, infinite energy (?). Energy stocks recover.","@energy+25");
+E("green_subsidy",3,"good","Green Energy Subsidies Handed Out in Pennies","It's a lot of pennies. Wind and solar rally.","@energy+8 SUNY+12 WNDY+12");
+E("energy_drink",3,"chaos","Energy Drink Mistakenly Counted in Energy Sector","The whole sector gets the jitters.","@energy+10 vol1.5/2");
+E("thermostat",3,"bad","Global Thermostat Truce: Everyone Agrees on 68","Energy use plummets. Marriages improve.","@energy-8 @util+6");
+E("oily_dino",1.6,"good","Slippery Oil Strikes Oil, Also a Dinosaur","The dinosaur has been very cooperative.","OILY+35");
+E("oily_spill",1.6,"bad","Slippery Oil Spill Makes Shareholders Slip","Several fell over. Then the stock did.","OILY-30");
+E("suny_moon",1.6,"good","Sunny Side Solar Panels Now Work by Moonlight","Werewolves sign up as installers.","SUNY+35");
+E("wndy_election",1.4,"good","Election Season Boosts Windbag Power Output 900%","Every debate powers a small city.","WNDY+40","wndy_calm:.7:2");
+F("wndy_calm","bad","Election Ends; Politicians Go Quiet and Windbag Stalls","Turbines just sort of sit there now.","WNDY-30");
+E("hams_strike",1.4,"bad","Hamster Wheel Grid Hamsters Go on Strike","Picket lines are very small and very cute.","HAMS-35","hams_deal:.7:1");
+F("hams_deal","good","Hamsters Accept Deal: Unlimited Sunflower Seeds","Wheels spin again. Power restored.","HAMS+30");
+E("nuke_glow",1.6,"bad","Mostly Fine Nuclear Plant Glows Brighter Than Usual","Officials say this is fine. Nearby moths disagree.","NUKE-30");
+E("nuke_award",1.6,"good","Mostly Fine Nuclear Wins Safety Award (Participation Category)","The trophy also glows a little.","NUKE+20");
+E("fart_chili",1.6,"good","Biogas Brothers Sign Deal With Every Chili Restaurant","Output projected to triple.","FART+45");
+E("fart_boom",1.6,"bad","Biogas Brothers Facility Explodes; Town Unharmed but Unhappy","The smell is expected to clear by spring.","FART-40");
+E("coal_naughty",1.6,"good","Record Number of Naughty Children Boosts Coal Demand","Santa's procurement office places an emergency order.","COAL+35");
+E("coal_kale",1.6,"bad","Santa Goes Green, Switches to Lumps of Kale","Children say this is somehow worse.","COAL-35 KALE+20");
+E("sprk_fix",1.6,"good","Sparkplug Squirrels Repair Entire City Grid Overnight","They accepted payment in acorns.","SPRK+40");
+E("sprk_chew",1.6,"bad","Sparkplug Squirrels Relapse, Return to Chewing","Old habits. Delicious habits.","SPRK-30 @util-5");
+
+/* ===== Utilities ===== */
+E("util_boring",3,"good","Utilities Declared Boring Again; Investors Flock to Safety","Nothing exciting will happen here. That's the point.","@util+8");
+E("halftime_flush",3,"bad","Pipes Burst Citywide After Everyone Flushes at Halftime","Engineers warned about this exact scenario.","@util-10 PIPE-15");
+E("weather_nat",3,"chaos","Government Nationalizes the Weather","Wind and solar must now file permits for sunshine.","@util+10 WNDY-10 SUNY-10");
+E("compliments",3,"bad","Utility Bills Now Payable in Compliments","Utilities receive nice words and no money.","@util-12");
+E("smart_meter",3,"good","Smart Meters Achieve Sentience, Charge Extra Out of Spite","Profits up. Customer happiness down.","@util+15");
+E("gravity_ban",1.8,"chaos","Government Bans Gravity, Effective Immediately","Citizens are advised to hold onto something. Bricks are floating away.","GRAV-50 DSR+40 BRIK-20 ZERO+20","gravity_unban:.7:1");
+F("gravity_unban","good","Gravity Reinstated After Everyone's Coffee Floats Away","Lawmakers admit the ban was a bit much.","GRAV+75 DSR-25 BRIK+15");
+E("watr_wetter",1.6,"good","Wet Water Works Releases Even Wetter Water","Towels everywhere are nervous.","WATR+20");
+E("watr_dry",1.6,"bad","Wet Water Contaminated With Dry Water","Experts are still debating what that means.","WATR-25");
+E("wifi_pw",1.6,"bad","Free WiFi Authority Changes Password; Nation Locked Out","The new password is on a sticky note in a locked room.","WIFI-30");
+E("wifi_fast",1.6,"good","Free WiFi Reaches Speeds of Several Bytes per Second","Users report loading almost half an email.","WIFI+25");
+E("pipe_internet",1.6,"good","Tube Network Plumbing Finds the Internet Clogging a Pipe","It was mostly cat videos and memes.","PIPE+30 @tech+3");
+E("pipe_leak",1.6,"bad","Tube Network Plumbing Springs a Leak in Every Tube","Engineers are using duct tape.","PIPE-22 DUCT+8");
+E("airr_smog",1.6,"good","Smog Day Sends Bottled Air Sales Soaring","Fresh Mountain flavor sold out in minutes.","AIRR+40");
+E("airr_wind",1.6,"bad","Strong Breeze Gives Away Free Air Everywhere","Bottled Air calls it unfair competition.","AIRR-30");
+E("volt_socks",1.6,"good","Static Electricity Co. Corners the Wool Sock Market","Every step now generates revenue.","VOLT+30 SOCK+10");
+E("volt_humid",1.6,"bad","Humid Week Kills All Static","Balloons refuse to stick to anything.","VOLT-25");
+E("lite_lost",1.4,"bad","Daylight Savings Corp Loses the Extra Hour","Nobody knows where it went. Everyone feels slightly late.","LITE-35","lite_found:.6:2");
+F("lite_found","good","Missing Hour Found Behind the Couch","It was with the remote and four dollars.","LITE+40");
+
+/* ===== Industrials ===== */
+E("infra_bill",3,"good","Infrastructure Bill Passes; Everyone Gets a New Pothole","Construction booms. Tires don't.","@indus+15");
+E("supply_knot",3,"bad","Supply Chain Tangles Into a Single Giant Knot","Experts call for patience and duct tape.","@indus-12 DUCT+15");
+E("robot_lunch",3,"chaos","Robots Replace Factory Workers; Robots Demand Lunch Breaks","Robots don't eat. They just like the break.","@indus+5 ROBO+20");
+E("comic_sans",3,"bad","Building Codes Rewritten in Comic Sans","Nobody takes them seriously anymore. Inspections halt.","@indus-6 CRAN-8");
+E("tape_bridge",3,"good","Bridge Built Entirely of Duct Tape Holds Up","Engineers stunned. Duct tape industry vindicated.","@indus+8 DUCT+25");
+E("screw_shortage",3,"chaos","Global Screw Shortage; Everything Slightly Wobbly","Furniture worldwide develops a gentle sway.","@indus-10 SCRW+35");
+E("raccoon_ceo",1.8,"manip","Raccoon Named CEO of Trash Panda Industries","The board cites strong leadership and very small hands. Shares go feral.","TRASH+45~+6/2","raccoon_scandal:.45:2");
+F("raccoon_scandal","bad","Raccoon CEO Caught Eating the Quarterly Report","Auditors recovered a single damp page reading profits.","TRASH-38");
+E("trash_day",1.6,"good","Trash Panda Wins Every City's Garbage Contract","The raccoons work nights anyway.","TRASH+30");
+E("brik_hollow",1.6,"bad","Very Solid Bricks Found to Be Slightly Hollow","The scandal rocks the boring-investing community to its core.","BRIK-16");
+E("brik_boom",1.6,"good","Housing Boom: Everyone Suddenly Wants a Wall","Bricks rally in the most dignified way possible.","BRIK+12~+1/3");
+E("goose_honk",1.6,"good","Goose Security Repels Entire Army; Sales Explode","The general surrendered after the first hiss.","GOOS+40~+3/2");
+E("goose_escape",1.6,"bad","Goose Security Geese Escape, Attack Their Own Customers","Customers report feeling very secure, from a distance.","GOOS-30");
+E("cran_prize",1.6,"good","Crane Game Construction Finally Wins the Prize: a Whole Building","Took 4,000 tries. Worth it.","CRAN+35");
+E("cran_drop",1.6,"bad","Crane Drops a Beam on a Plush Toy Factory","Nobody hurt. Thousands of teddy bears traumatized.","CRAN-25");
+E("robo_laundry",1.6,"good","Mildly Helpful Robot Folds Laundry Mildly Well","Socks are matched 60% of the time. Huge.","ROBO+25");
+E("robo_sulk",1.6,"bad","Mildly Helpful Robots Sulk After Nobody Thanks Them","Productivity drops until someone says good job.","ROBO-25");
+E("ladr_down",1.6,"good","Ladder Company Raises Prices on Climbing Down","Customers stuck at the top have no choice.","LADR+20");
+E("ladr_stuck",1.6,"bad","Ladder Company Sued by Man Stuck at the Top Since March","He has his own zip code now.","LADR-25");
+E("scrw_right",1.6,"bad","Righty-Tighty Screws Come Back in Fashion","Lefty-Loosey calls it a fad.","SCRW-30");
+
+/* ===== Transport ===== */
+E("gas_horses",3,"chaos","Gas Prices Spike; Everyone Rides Horses","Electric horses sell out. Regular horses get smug.","@trans-12 HRSE+35 OILY+10");
+E("zip_jam",3,"bad","Traffic Jam Lasts So Long It Gets Its Own Zip Code","Residents have opened a school.","@trans-14");
+E("teleport",2.5,"bad","Teleportation Invented; Transport Stocks Crater","A guy blinked across a room. The whole sector panics.","@trans-20","teleport_off:.8:1");
+F("teleport_off","good","Teleporter Recalled After Sending Everyone to Ohio","Ohio is fine, but nobody asked to go. Transport rebounds.","@trans+25");
+E("road_trip",3,"good","Road Trip Season Officially Opens","Gas stations sell out of jerky. Everything with wheels rallies.","@trans+12");
+E("beach_cars",3,"bad","Self-Driving Cars Drive Themselves to the Beach","They seem happy. Owners do not.","@trans-8 @tech+3");
+E("speed_vibes",3,"chaos","Speed Limits Raised to Whatever Feels Right","Travel is faster. Hospitals are busier.","@trans+10 HOSP+10");
+E("clown_recall",1.6,"bad","Clown Car Motors Recalls 2 Million Cars: Too Many Clowns Inside","Rescue crews have pulled 800 clowns from one hatchback so far.","CLWN-32");
+E("clown_ev",1.6,"good","Clown Car Unveils Electric Unicycle; Investors Honk Approvingly","Range is 400 miles, or three if you laugh.","CLWN+35~+3/2");
+E("clown_cfo",1.6,"good","Clown Car Motors Hires a Dog as CFO","Every earnings call now ends with who's a good quarter.","CLWN+20");
+E("hrse_spook",1.6,"bad","Horse 2.0 Recalled: Electric Horse Spooked by Its Own Charger","It's been seen galloping on the highway, fully charged.","HRSE-30");
+E("sktr_colony",1.6,"good","Abandoned Scooters Form a Self-Governing Colony in the Park","Tourists pay to visit. Scooter Co. collects rent.","SKTR+30");
+E("sktr_ban",1.6,"bad","City Bans Scooters After One Found in the Mayor's Pool","It was floating very peacefully.","SKTR-35");
+E("tran_ontime",1.6,"good","Slightly Late Railways Arrives on Time; Everyone Missed It","Ridership up as people come to witness the next miracle.","TRAN+20");
+E("tran_six",1.6,"bad","Slightly Late Railways Becomes Six Minutes Late; Riots Ensue","Five was tradition. Six is a betrayal.","TRAN-20");
+E("jetz_mm",1.6,"good","Middle Seat Airlines Adds a Middle Middle Seat","Capacity up 40%. Elbows up 400%.","JETZ+15");
+E("jetz_union",1.6,"bad","Middle Seat Passengers Unionize, Claim Both Armrests","Flights grounded until armrest law is settled.","JETZ-25");
+E("cnoe_flood",1.6,"good","Uber for Canoes Surges After City Floods","Surge pricing hits 9x. Paddlers become millionaires.","CNOE+45");
+E("cnoe_wrong",1.6,"bad","Canoe Driver Paddles the Wrong Way for Three Hours","The passenger now lives on an island.","CNOE-25");
+E("truk_contract",1.6,"good","Truck Nuts Logistics Wins Giant Government Contract","Even the government trucks will be decorated.","TRUK+25");
+E("truk_ban",1.6,"bad","Truck Decorations Banned in 40 States","The core business model is in jeopardy.","TRUK-30");
+E("time_paradox",1.6,"good","Package Arrives Before It Was Ordered; Physicists Weep","Yesterday Delivery's same-day service is now negative-day.","TIME+55~+4/2");
+E("time_suit",1.6,"bad","Yesterday Delivery Sued by Its Own Future Self","Future CEO says present CEO ruined everything. Both lawyers are the same guy.","TIME-40");
+
+/* ===== Real Estate ===== */
+E("houses_fire",3,"good","Housing Market Hot; Several Houses Literally on Fire","Prices still going up. Fire department offers open houses.","@realty+14");
+E("mortgage_lol",3,"bad","Mortgage Rates Hit Lol","Banks now just send a laughing emoji when you apply.","@realty-14");
+E("parents",3,"bad","Everyone Moves Back In With Their Parents","Parents are not consulted. Rent collapses.","@realty-12");
+E("house_stack",3,"good","Zoning Laws Now Allow Houses on Top of Other Houses","Developers build a 40-house tower. Very wobbly.","@realty+15 SCRW+5");
+E("landlord_feelings",3,"bad","Landlords Discover Feelings","Several lowered rent. Bottled Feelings sees a spike.","@realty-8 MOOD+12");
+E("agent_truth",2.5,"bad","Real Estate Agents Required by Law to Tell the Truth","Listings now say things like small and mostly mold. Sales freeze.","@realty-18","truth_repeal:.7:2");
+F("truth_repeal","good","Honesty Law Repealed After Agents Stop Talking Entirely","Charming fixer-uppers return. Prices recover.","@realty+18");
+E("cndo_tiny",1.6,"good","Tiny Condo Group Unveils an Even Tinier Condo","It's a shelf. It sold in seconds.","CNDO+20");
+E("cndo_door",1.6,"bad","Tiny Condo Tenant Can't Find the Front Door","He's been inside for nine days. He says it's cozy.","CNDO-20");
+E("mall_nostalgia",1.6,"good","Dead Mall REIT Trendy Again Thanks to Nostalgia","Teens flock to stand near the fountain ironically.","MALL+40");
+E("mall_pretzel",1.6,"bad","Last Pretzel Stand Closes at Dead Mall","An era ends. The fountain keeps running for no one.","MALL-30");
+E("cave_bats",1.6,"good","Cozy Caves Rated Number One for Off-Grid Living by Bats","Bats are not paying customers, but the review went viral.","CAVE+30");
+E("cave_bear",1.6,"bad","Cozy Caves Discovers a Bear Already Lives There","The bear refuses to sign a lease.","CAVE-30");
+E("tree_storm",1.6,"good","Treehouse Holdings Survives Hurricane, Somehow","Engineers baffled. Squirrels credited.","TREE+30");
+E("tree_termite",1.6,"bad","Treehouse Holdings Hit by Termite Invasion","The termites have formed an HOA.","TREE-30");
+E("timeshare_scam",1.6,"bad","Galactic Timeshare Planet Revealed to Be a Large Rock With a Flag","Customers asked for a refund. The aliens asked what a refund is.","ALN-38");
+E("aln_vacation",1.6,"good","Galactic Timeshare Guests Return Tanned and Slightly Glowing","Reviews say five stars, three suns.","ALN+35");
+E("haun_rent",1.6,"good","Haunted Homes Ghosts Agree to Pay Full Rent","They've been saving for centuries.","HAUN+40");
+E("haun_exorcism",1.6,"bad","Exorcism Craze Evicts Rent-Paying Ghosts","Haunted Homes loses its best tenants.","HAUN-40");
+E("moat_gators",1.6,"good","Castle & Moat Fills Moats With Alligators; Security Value Soars","Insurance rates go down. Mail delivery stops.","MOAT+25");
+E("moat_fad",1.6,"bad","Medieval Revival Fades as Everyone Discovers Indoor Plumbing","Castles lose their charm.","MOAT-20");
+
+/* ===== Consumer ===== */
+E("black_fortnight",3,"good","Black Friday Extended to Black Fortnight","Shoppers bring tents. Consumer stocks bring champagne.","@consumer+16");
+E("minimalism",3,"bad","Minimalism Trend: Everyone Owns Three Things","Nothing Inc. thrives, because it sells nothing.","@consumer-15 VOID+20");
+E("shopaholic",3,"good","Shopaholic Day Declared a National Holiday","Carts collide in the streets. Retail rejoices.","@consumer+12");
+E("group_hug",3,"good","Consumer Confidence Hits Record After Nationwide Group Hug","It lasted four hours. Spending followed.","@consumer+10 MOOD+8");
+E("read_reviews",3,"bad","Consumers Start Reading Product Reviews","Return rates skyrocket. Nobody saw it coming.","@consumer-10");
+E("gift_cards",3,"good","Gift Card Glut: Nobody Remembers Their Balances","Pure profit for retailers.","@consumer+8 @fin+4");
+E("joy_shortage",1.6,"good","Global Joy Shortage Drives Bottled Feelings Demand","Supermarkets ration Mild Contentment to two bottles per customer.","MOOD+42");
+E("anxiety_batch",1.6,"bad","Bottled Calm Found to Contain Pure Anxiety","Customers report feeling fine, totally fine, why do you ask.","MOOD-33");
+E("void_hype",1.6,"manip","Nothing Inc. Releases New Nothing; Sells Out Instantly","Lines wrapped around the block for a product with no features.","VOID+90","void_real:.6:2");
+F("void_real","bad","Buyers Realize They Purchased Nothing","Nothing Inc. points out this was clearly stated on the box.","VOID-60");
+E("sock_breach",1.6,"good","Lost Sock Recovery Breaches the Dryer Dimension","They found 40 million socks and a TV remote from 1994.","SOCK+45");
+E("sock_wrong",1.6,"bad","Dryer Dimension Returns the Wrong Socks","Customers receive socks that are clearly not theirs. Or human.","SOCK-25");
+E("meow_viral",1.6,"good","Cat Café Cat Knocks Espresso Machine Off Counter; Goes Viral","The cat shows no remorse. Sales triple.","MEOW+30");
+E("meow_strike",1.6,"bad","Cat Café Cats Go on Nap Strike","It's unclear how this differs from normal operations.","MEOW-20");
+E("glue_two",1.6,"good","Not-So-Super Glue Holds for Two Whole Minutes","A 100% improvement. Investors cheer.","GLUE+30");
+E("glue_ad",1.6,"bad","Not-So-Super Glue Fails Live During Its Own Commercial","The spokesman is still falling.","GLUE-25");
+E("flip_summer",1.6,"good","Summer Arrives Two Months Early","Flip flops sell out. Umbrellas sulk.","FLIP+30 UMBR-10");
+E("flip_flop",1.6,"bad","Flip Flop Footwear Flip-Flops on Flip Flops","They now make boots. Then sandals. Then nothing.","FLIP-20");
+E("cndl_money",1.4,"manip","Fresh Cash Candle Accidentally Prints Real Money","Customers report bills appearing in the wax.","CNDL+40","cndl_raid:.6:1");
+F("cndl_raid","bad","Treasury Raids the Candle Factory","Officials confiscate 4,000 candles and one very nervous wick.","CNDL-35");
+E("umbr_monsoon",1.6,"good","Monsoon Season Turns Inside-Out Umbrellas Right-Side In","The company doesn't know how. Sales soar anyway.","UMBR+35");
+E("umbr_drought",1.6,"bad","Driest Year on Record for Umbrella Sales","Executives do rain dances in the boardroom.","UMBR-20");
+
+/* ===== Food & Drink ===== */
+E("snack_crisis",3,"good","Global Snack Shortage Declared a Crisis","Snack companies can now charge whatever they want.","@food+15");
+E("diet_trend",2.5,"bad","Dieting Trend Sweeps the Nation for Exactly Three Days","Kale briefly becomes cool. Everything else suffers.","@food-12 KALE+20","diet_over:.8:1");
+F("diet_over","good","Diet Trend Ends; Nation Orders 40 Million Pizzas","Delivery drivers report the busiest night in history.","@food+18 KALE-15");
+E("critic_strike",3,"good","Food Critics Go on Strike; Every Restaurant Now Five Stars","Diners cannot tell the difference. Revenue soars.","@food+10");
+E("avocado",3,"chaos","Avocado Toast Linked to Home Ownership","Millennials buy houses with toast. Somehow.","@food-6 @realty+5");
+E("cook_home",3,"bad","Cooking Shows Inspire Everyone to Cook at Home","Restaurants empty. Smoke alarms busy.","@food-10 @media+8");
+E("brunch_law",3,"good","Brunch Becomes Mandatory by Law","Mimosa futures surge.","@food+12 CAFE+10");
+E("potato_crash",1.6,"bad","Billionaire Accidentally Crashes Potato Market With One Post","He meant to type tomato. He refuses to apologize to either.","SPUD-40","potato_rebound:.5:2");
+F("potato_rebound","good","Fries Officially Declared a Vegetable","Nutritionists wept. Potato investors did too, happily.","SPUD+55~+3/2");
+E("nood_moon",1.6,"good","Infinite Noodle Reaches the Moon","Astronauts slurp the end. It keeps going.","NOOD+30 @space+3");
+E("nood_snap",1.6,"bad","The Infinite Noodle Snaps","Two noodles exist now. Neither is infinite. Panic.","NOOD-40");
+E("cafe_quad",1.6,"good","Triple Shot Coffee Introduces the Quadruple Shot; Customers Vibrate","Some can now see sounds.","CAFE+25");
+E("cafe_decaf",1.6,"bad","Decaf Craze Sweeps the Nation","Nap clinics rejoice. Baristas weep quietly.","CAFE-25 NAPS+15");
+E("taco_glitch",1.4,"good","Calendar Glitch Makes Every Day Tuesday","Taco Tuesday Holdings is now open full time.","TACO+50","taco_fix:.7:1");
+F("taco_fix","bad","Calendar Fixed; Tuesday Back to Once a Week","Taco Tuesday returns to weekly profits.","TACO-30");
+E("kale_tasty",1.6,"good","Kale Declared Delicious by Mistake","A typo in a food magazine changed everything.","KALE+35");
+E("chze_roll",1.6,"good","Big Cheese Wheel Rolls Down a Hill and Gains Momentum","Investors chase it. So does the stock.","CHZE+20~+5/2");
+E("chze_mold",1.6,"bad","Big Cheese Goes Moldy (Not the Good Kind)","The world's biggest cheese now smells like a gym.","CHZE-30");
+E("soda_bubbles",1.6,"bad","Flat Soda Co. Accidentally Bottles Bubbles","Loyal customers horrified by the fizz.","SODA-25");
+E("soda_ban",1.6,"good","Fizz Ban Passes; Flat Soda Is the Only Legal Soda","Lobbyists deny everything.","SODA+50");
+E("bagl_donut",1.6,"good","Bagel Hole Supply Expands Into Donut Holes","Twice the holes. Twice the nothing. Twice the profit.","BAGL+35");
+E("bagl_nohole",1.6,"bad","Bakeries Make Bagels Without Holes; Hole Market Collapses","They're just bread rolls now. Sad bread rolls.","BAGL-40");
+
+/* ===== Media ===== */
+E("writers_strike",3,"bad","Writers Strike; Every Show Now Written by Toddlers","Ratings are surprisingly unchanged.","@media-12");
+E("stream_swords",3,"chaos","Streaming Wars Escalate to Actual Swords","Executives duel in parking lots. Subscriptions surge and crash.","@media+8 vol1.5/2");
+E("attention",3,"good","Average Attention Span Drops to Four Seconds","Short content booms. Long podcasts suffer.","@media+10 PODC-20");
+E("social_detox",3,"bad","Everyone Deletes Social Media for a Wellness Retreat","They come back in a week, but the damage is done.","@media-15 BLIP-20");
+E("awards",3,"good","Award Season: Literally Everyone Wins Something","The ceremony lasts 11 hours. Media stocks glow.","@media+12");
+E("reboot",3,"good","Reboot of a Reboot of a Reboot Breaks Box Office Records","Audiences say it felt familiar.","@media+15");
+E("strm_trillion",1.6,"good","Infinite Scroll Streaming Hits One Trillion Episodes","Nobody has watched them all. Nobody can.","STRM+25");
+E("strm_end",1.6,"bad","Viewer Finally Reaches the End of Infinite Scroll","The last episode was a blank screen. Subscribers flee.","STRM-35");
+E("clik_viral",1.6,"good","Clickbait Headline So Good It Breaks the Internet","Number seven will shock you. It did.","CLIK+35");
+E("clik_news",1.6,"bad","Clickbait Media Accidentally Publishes Real News","Readers confused and disappointed.","CLIK-25");
+E("mime_sound",1.6,"good","Silent Mime Studios Film Wins Best Sound","The silence was acclaimed as deafening.","MIME+45");
+E("mime_box",1.6,"bad","Lead Mime Trapped in Invisible Box for Entire Fiscal Year","Production halted. He keeps waving.","MIME-25");
+E("game_loot",1.6,"good","Loot Box Games Opens Loot Box Containing Another Company","They got a legendary pull: a whole studio.","GAME+35");
+E("game_ban",1.6,"bad","Regulators Ban Loot Boxes Inside Loot Boxes","The nested business model unravels.","GAME-30");
+E("kara_duet",1.6,"good","Karaoke Nation Duet Goes Viral; Bars Packed","Nobody could hit the high note. Everyone tried.","KARA+30");
+E("kara_ban",1.6,"bad","Karaoke Nation Bans Its Only Song; Patrons Revolt","They now have zero songs.","KARA-30");
+E("podc_listener",1.6,"good","Podcast About Podcasts Gains a 12th Listener","Ad revenue up 9%. Hosts emotional.","PODC+50");
+E("podc_review",1.6,"bad","Podcast About Podcasts Reviews Itself, Gives Two Stars","Brutal but fair.","PODC-35");
+E("newz_real",1.6,"good","Breaking Newsish Breaks Actual News","Viewers stunned it happened. Ratings soar.","NEWZ+35");
+E("newz_desk",1.6,"bad","Breaking Newsish Anchor Breaks the Desk on Air","The network's slogan was too literal.","NEWZ-20");
+E("toon_pencil",1.6,"good","Doodle Cartoon Intern Gets a Second Pencil; Output Doubles","Two pencils. Two shows. Unstoppable.","TOON+35");
+E("toon_vacation",1.6,"bad","Doodle Cartoon's Only Intern Takes a Vacation","Production halts. Reruns of a blank page air instead.","TOON-30");
+
+/* ===== Space ===== */
+E("space_race",3,"good","Space Race Restarts; Nations Compete in Rockets Made of Pride","Space stocks blast off.","@space+18~+3/2");
+E("space_boring",3,"bad","Astronauts Report Space Is Kind of Boring Actually","They say it's mostly dark and quiet. Tourism wobbles.","@space-14");
+E("gold_asteroid",2.5,"good","Asteroid Made of Solid Gold Spotted Near Earth","Every space company announces a mining mission.","@space+25","asteroid_rock:.6:1");
+F("asteroid_rock","bad","Gold Asteroid Turns Out to Be a Shiny Rock","Space stocks return to Earth.","@space-25");
+E("space_cheap",3,"good","Space Tourism Tickets Drop to $9.99","Legroom not included.","@space+12");
+E("orbit_jam",3,"bad","Orbital Traffic Jam Strands 40 Satellites","Space Junk Recycling sends tow trucks.","@space-10 ORBT+30");
+E("moon_upside",3,"chaos","Scientists Confirm the Moon Was Upside Down This Whole Time","Nobody knows how to price that.","@space+5 scr15");
+E("aliens_buy",1.4,"chaos","Aliens Make an Offer to Buy Earth. Seller Is Motivated.","The offer is 40 trillion space-dollars and a lightly used moon.","#alien+60~+5/2 @space+30 *-5","aliens_refund:.5:3");
+F("aliens_refund","bad","Aliens Request Refund on Earth, Cite a Weird Smell","The planet is being returned in its original packaging.","#alien-40 *+6");
+E("rocket_lands",1.6,"good","Definitely Safe Rocket Lands Without Exploding (Mostly)","Only the decorative parts fell off. Investors are thrilled.","DSR+35~+5/2");
+E("rocket_boom",1.6,"bad","Definitely Safe Rocket Explodes on the Launchpad","The company calls it a rapid unscheduled marketing event.","DSR-40");
+E("mars_olympus",1.6,"good","Mars Real Estate Sells Out Olympus Mons Lots","Buyers pay extra for the view, which they will never see.","MARS+40");
+E("mars_visit",1.6,"bad","Mars Landowners Ask When They Can Visit Their Land","Mars Real Estate stops answering emails.","MARS-35");
+E("orbt_oops",1.6,"bad","Space Junk Recycling Accidentally Recycles a Working Satellite","Several countries lose TV.","ORBT-30 @tech-3");
+E("ufos_wave",1.6,"good","Totally Not UFO Corp Weather Balloon Hovers and Waves","The company insists balloons can wave.","UFOS+50 #alien+10");
+E("ufos_balloon",1.6,"bad","Totally Not UFO Admits Balloon Was Just a Balloon","Believers feel betrayed.","UFOS-35");
+E("moon_cheddar",1.6,"good","Moon Cheese Mining Finds a Cheddar Vein","Earth cheese producers are nervous.","MOON+45 CHZE-10");
+E("moon_rock",1.6,"bad","Moon Cheese Turns Out to Be Rock (Bleu)","It's blue, but it's not cheese.","MOON-35");
+E("star_dipper",1.6,"good","Starlight Billboard Sells Ad Space on the Big Dipper","It now says Big Dipper, brought to you by Flat Soda.","STAR+40");
+E("star_ban",1.6,"bad","Astronomers Win Lawsuit; Sky Ads Banned","The stars are returned to the public.","STAR-40");
+E("zero_review",1.6,"good","Zero-G Hotel Gets Five Stars (They Floated Up There)","Guests love the ceiling suites. Every suite is a ceiling suite.","ZERO+30");
+E("zero_soup",1.6,"bad","Zero-G Hotel Guests Complain the Soup Is Everywhere","Room service now delivered by sponge.","ZERO-25");
+
+/* ===== Crypto ===== */
+E("crypto_winter",3,"bad","Crypto Winter Arrives; Miners Wear Scarves","Prices freeze. Literally. Wallets iced over.","@crypto-25");
+E("crypto_summer",3,"good","Crypto Summer! Everyone Is a Genius Again","Every coin rallies. Uncles everywhere give advice.","@crypto+30~+4/2");
+E("keys_drain",3,"bad","Major Exchange Drops Its Keys Down a Storm Drain","Firefighters attempt a rescue. Coins remain stuck.","@crypto-20");
+E("grandma_buys",2.5,"manip","Grandma Buys Crypto; The Top Is Officially In","She put her whole knitting fund in.","@crypto+20","grandma_sells:.7:1");
+F("grandma_sells","bad","Grandma Sells Everything; Market Follows Her Lead","She made 40% and bought yarn. Everyone else panics.","@crypto-30");
+E("bread_regs",3,"chaos","Regulators Discover Crypto, Ask If It's a Kind of Bread","The hearing goes badly for everyone.","@crypto-12 vol1.6/2");
+E("forehead",3,"good","Celebrity Tattoos a Wallet Address on Their Forehead","Fans send coins. Crypto rallies.","@crypto+15");
+E("wizard_moon",1.6,"manip","WizardCoin Founder Casts Moon on Token","Analysts describe the chart as mostly vertical.","WZRD+85","wizard_rug:.55:2");
+F("wizard_rug","bad","WizardCoin Founder Teleports to an Undisclosed Tower With the Treasury","A note left behind says abracadabra, lol.","WZRD-70");
+E("pets_show",1.6,"good","PetRock Coin's Rock Wins Best in Show","The judges said it sat perfectly still.","PETS+80");
+E("pets_ran",1.6,"bad","PetRock Coin's Rock Has Run Away","Investors ask how. Nobody has an answer.","PETS-60");
+E("nftz_paste",1.6,"bad","Right-Click Save Exchange Users Discover Paste","Every NFT now exists in infinite copies.","NFTZ-40");
+E("nftz_sandwich",1.6,"good","NFT of a Sandwich Sells for $40 Million","The buyer says he's not hungry.","NFTZ+70");
+E("blok_toaster",1.6,"good","Blockchain Blockchain Puts a Blockchain on a Toaster","Each slice is now a verified transaction.","BLOK+40 AIEC+5");
+E("blok_lost",1.6,"bad","Blockchain Blockchain Forgets Which Block Is Which","The ledger now reads mostly as question marks.","BLOK-35");
+E("hodl_button",1.6,"good","Diamond Hands Bank Adds a Withdraw Button; Nobody Presses It","Confidence soars.","HODL+30");
+E("hodl_crack",1.6,"bad","Diamond Hands Bank's Hands Crack","Turns out they were paper hands painted silver.","HODL-45");
+E("mine_quarter",1.6,"good","Crypto Mining Pickaxe Strikes a Coin (It's a Quarter)","Still counts. Shares rally.","MINE+40");
+E("mine_flood",1.6,"bad","Crypto Mine Floods; Workers Find Only More Coal","Coal investors take note.","MINE-35 COAL+10");
+E("rugg_premium",1.4,"manip","Rug Pull Textiles Launches a Premium Rug","It is really soft. Buyers line up.","RUGG+90","rugg_pull:.75:1");
+F("rugg_pull","bad","Rug Pull Textiles Pulls the Rug","Nobody saw it coming, except everyone.","RUGG-80");
+
+/* ===== Random company ({T}) ===== */
+E("influencer",2.5,"manip","Influencer Mentions {T} Ironically; Followers Buy Unironically","The video was titled I can't believe people own {T}. Nobody watched past the title.","?+40~+4/2");
+E("hedge_short",2.5,"bad","Hedge Fund Bets Against {T}; Posts a Laser-Eyed Spreadsheet","The spreadsheet has a single cell. It just says no.","?-30~-3/2");
+E("pump",2.5,"manip","Anonymous Forum Users Pump {T} With Rocket Emojis","Thousands of posts. Zero sentences. Price goes vertical.","?+60","dump:.65:1");
+F("dump","bad","The Rocket Emojis Have Left {T}","The forum has moved on to a llama farm. Bag holders remain.","?-48");
+E("ceo_nap",2.5,"bad","CEO of {T} Falls Asleep During the Earnings Call","The snoring was interpreted as guidance lowered.","?-20");
+E("ceo_dog",2.5,"good","{T} Replaces CEO With a Golden Retriever; Morale Soars","He has already approved every proposal with a high five.","?+25");
+E("monopoly_money",2.5,"bad","{T} Accidentally Reports Earnings in Monopoly Money","Analysts note the figures included two hotels on Boardwalk.","?-22");
+E("big_font",2,"good","{T} Unveils Logo Redesign: It's the Same Logo, Bigger","Branding experts call it bold. Stock agrees.","?+8");
+E("polite_email",2.5,"good","{T} Goes Viral for One Polite Customer Service Email","The email said sorry and meant it. Nation shocked.","?+20");
+E("pigeons",2.5,"bad","{T} Headquarters Overrun by Pigeons","The pigeons have taken the corner office and the parking spots.","?-15");
+E("sat_on_phone",2,"manip","Famous Investor Buys {T} by Sitting on His Phone","He says he meant to. He did not mean to.","?+35");
+E("one_hamster",2,"bad","{T} Factory Tour Reveals One Hamster Running Everything","The hamster is tired. The hamster wants a raise.","?-18 HAMS+10");
+E("sad_split",2,"bad","{T} Announces Stock Split Into Two Smaller, Sadder Stocks","Each half looks disappointed in the other.","?-10");
+E("most_improved",2.5,"good","{T} Wins Most Improved at the Annual Market Awards","Previous winners include a rock and a slightly better rock.","?+18~+3/2");
+E("lemonade",2,"bad","Short Seller Calls {T} a Lemonade Stand With Lawyers","The report is 400 pages. 390 are about lemons.","?-28","lemonade_rebut:.45:2");
+F("lemonade_rebut","good","{T} Proves It Is At Least Two Lemonade Stands","Investors relieved. Shorts squeezed like lemons.","?+30");
+E("secret_profit",2,"good","Secret Memo: {T} Has Been Profitable This Whole Time","Nobody checked. Accountants embarrassed.","?+30");
+E("mascot",2,"bad","{T} Mascot Fired for Being Too Fun at the Shareholder Meeting","The mascot started a conga line. It went badly.","?-12");
+E("intern_reply_all",2,"bad","{T} Intern Hits Reply-All on the Merger Plans","There were no merger plans. Now there are rumors.","?-14 vol1.3/1");
+E("free_samples",2,"good","{T} Hands Out Free Samples; Turns Out People Like Free Things","Revenue down. Popularity up. Stock up anyway.","?+16");
+
+/* ===== Rumors (resolve next round) ===== */
+RUM("rumor_merger",2,"RUMOR: AI Everything Corp to Acquire Rubber Duck Debugging","A duck was seen leaving AIEC headquarters in a tiny suit. Nothing has moved yet.",.55,
+  ["good","CONFIRMED: AI Everything Corp Buys Rubber Duck for 40 Billion","The ducks get stock options. The AI gets someone to talk to.","DUCK+55 AIEC+12"],
+  ["bad","Merger Talks Collapse: Duck Walked Out of the Meeting","The duck reportedly found the AI condescending.","DUCK-22 AIEC-6"]);
+RUM("rumor_moon",2,"RUMOR: Definitely Safe Rockets Building a Mall on the Moon","A leaked blueprint shows a food court and zero oxygen. No price reaction yet.",.5,
+  ["good","CONFIRMED: Moon Mall Opens; First Store Is a Pretzel Stand","Lines are long. Breathing is optional. Shares soar.","DSR+45~+3/2 MALL+10"],
+  ["bad","Moon Mall Was Just a Drawing on a Napkin","The napkin has been sold as an NFT.","DSR-22 NFTZ+10"]);
+RUM("rumor_potato",2,"RUMOR: Scientists Say Potatoes Cure Boredom","A peer review is scheduled for next round. Potato prices are holding their breath.",.5,
+  ["good","CONFIRMED: Potatoes Cure Boredom; Streaming Stocks Shudder","Doctors now prescribe two baked potatoes daily.","SPUD+40 @media-6"],
+  ["bad","Study Retracted: Potatoes Are Still Boring","The lead scientist admits he just really likes potatoes.","SPUD-15"]);
+RUM("rumor_gravity",2,"RUMOR: Gravity Patent About to Expire","Lawyers at Gravity Futures have been spotted sweating. Nothing has happened yet.",.5,
+  ["bad","CONFIRMED: Gravity Is Now Open Source","Anyone can fall for free. Gravity Futures loses its main revenue.","GRAV-42"],
+  ["good","Court Extends Gravity Patent for 99 Years","The judge tripped on the way out. Gravity Futures billed him immediately.","GRAV+38"]);
+RUM("rumor_rates",2,"RUMOR: Goldfish Reserve About to Slash Rates","Sources say the goldfish swam toward the lower button. Markets wait.",.55,
+  ["good","CONFIRMED: Rates Slashed; Goldfish Forgot to Stop","Cheap money everywhere. Stocks party.","*+10 @realty+8 GOLD+10"],
+  ["bad","Goldfish Raises Rates Instead, Forgets Why","Markets sulk.","*-8 @realty-6"]);
+RUM("rumor_cryptotax",2,"RUMOR: Government Planning a Crypto Tax","A draft bill was found in a printer. Crypto holders nervous.",.5,
+  ["bad","CONFIRMED: Crypto Now Taxed at 100% of Vibes","Wallets weep. Accountants sharpen pencils.","@crypto-28 TAXX+15"],
+  ["good","Crypto Tax Bill Lost in the Printer Forever","Crypto celebrates with a light rally.","@crypto+15"]);
+RUM("rumor_aliens",2,"RUMOR: Radio Telescope Detects Alien Signal","Scientists are double-checking. Space stocks hover.",.45,
+  ["good","CONFIRMED: Aliens Say Hi, Ask for the WiFi Password","First contact goes well. They're staying a while.","@space+25 #alien+30 WIFI+20"],
+  ["bad","Alien Signal Was a Microwave in the Break Room","Someone was reheating fish. Space stocks deflate.","@space-12"]);
+RUM("rumor_strm",2,"RUMOR: Loot Box Games Eyeing Infinite Scroll Streaming","An executive was overheard saying the word synergy twice.",.5,
+  ["good","CONFIRMED: Loot Box Buys Infinite Scroll; Every Episode Now a Loot Box","Viewers open episodes hoping for a rare one.","STRM+35 GAME+10"],
+  ["bad","Loot Box Games Opens a Loot Box Instead; Deal Off","They got a common skin. The deal is cancelled.","STRM-15 GAME-5"]);
+RUM("rumor_mall_oil",2,"RUMOR: Huge Oil Field Under a Dead Mall","Someone saw a puddle in the food court that looked very oily.",.45,
+  ["good","CONFIRMED: Dead Mall Sits on an Ocean of Oil","The fountain has been switched to oil. Shoppers return.","MALL+45 OILY+15"],
+  ["bad","The Oil Was Pretzel Butter","Dead Mall returns to its quiet decline.","MALL-15"]);
+RUM("rumor_managers",2,"RUMOR: Robots to Replace All Middle Managers","A robot was seen practicing the phrase circle back.",.5,
+  ["good","CONFIRMED: Robots Now Middle Managers; Meetings 90% Shorter","Productivity soars. Robots schedule nothing.","ROBO+40 @indus+5"],
+  ["bad","Robot Manager Pilot Fails: Robots Too Nice","Workers miss being micromanaged, apparently.","ROBO-20"]);
+RUM("rumor_coffee",2,"RUMOR: Coffee Bean Blight Spreading","Farmers spotted a sad-looking bean. Baristas pace nervously.",.45,
+  ["bad","CONFIRMED: Coffee Blight Wipes Out Half the Harvest","The world is tired. Very tired.","CAFE-35 NAPS+20 @food-5"],
+  ["good","Bean Was Just Sad; Harvest Fine","It's been given a pep talk. Coffee rallies.","CAFE+12"]);
+RUM("rumor_mondays",2,"RUMOR: Pharma Lab Close to Curing Mondays","Lab staff reportedly arrived on a Monday smiling.",.4,
+  ["good","CONFIRMED: Cure for Mondays Approved","Healthcare soars. Tuesday feels threatened.","@health+20 TACO+5"],
+  ["bad","Monday Cure Trial Fails; Patients Still Hate Mondays","Healthcare stocks get the Monday blues.","@health-8"]);
+RUM("rumor_bus",2,"RUMOR: Big Crash Coming, Says Man on Bus","He was very confident and had a laminated chart.",.35,
+  ["bad","CONFIRMED: Man on Bus Was Right; Markets Tumble","He has been offered a job at every bank.","*-15"],
+  ["good","Man on Bus Wrong Again; Markets Relieved","His streak of wrong predictions reaches 400.","*+7"]);
+RUM("rumor_housing",2,"RUMOR: Government Considering Giant Housing Subsidy","Lobbyists seen high-fiving outside the capitol.",.5,
+  ["good","CONFIRMED: Everyone Gets a Free Down Payment","Housing demand explodes.","@realty+20 CRAN+10"],
+  ["bad","Housing Subsidy Shelved; Paperwork Too Heavy to Lift","Real estate deflates.","@realty-10"]);
+RUM("rumor_engines",2,"RUMOR: Gas Engines About to Be Banned","A memo titled no more vroom has leaked.",.45,
+  ["bad","CONFIRMED: Gas Engines Banned; Horses and Clowns Rejoice","Oil tumbles. Electric horses and clown cars surge.","@energy-18 HRSE+30 CLWN+15"],
+  ["good","Engine Ban Dropped After Lawmakers Miss the Vroom","Oil rallies on the relief.","@energy+12"]);
+RUM("rumor_dogs",2,"RUMOR: Dogs May Soon Be Allowed to Trade Stocks","A golden retriever was seen filling out a brokerage form.",.5,
+  ["good","CONFIRMED: Dogs Can Trade; They Only Buy Animal Stocks","Every good boy is bullish.","#animal+22 *+4"],
+  ["bad","Dog Trading Blocked; Too Many Chewed Contracts","Animal stocks sulk.","#animal-10"]);
+
+/* ===== Legendary ===== */
+E("golden_raccoon",1,"legend","LEGENDARY: The Golden Raccoon Appears","It touched the opening bell. Every stock on the board is blessed.","*+30~+3/2");
+E("moon_ipo",1,"legend","LEGENDARY: The Moon Lists Itself on the Exchange","Ticker: LUNA. Space stocks go absolutely orbital.","@space+90 DSR+30");
+E("money_printer",.9,"legend","LEGENDARY: Central Bank Printer Jams in Print Money Mode","Cash rains from the sky. You catch a lot of it. Everything inflates.","$%+60 *+15");
+E("crash",.8,"legend","LEGENDARY CRASH: Someone Unplugged the Economy to Charge a Phone","Every stock plummets. The phone is now at 100%.","*-35");
+E("time_loop",.9,"legend","LEGENDARY: Time Loop Resets the Market to Last Week, Sort Of","Prices are a remix of themselves. Nobody remembers Tuesday.","scr35");
+E("one_company",.9,"legend","LEGENDARY: Every Company Merges Into One Company Called Company","Its slogan is Company. Volatility vanishes as stocks rise together.","*+20 vol.4/2");
+E("dragon",.9,"legend","LEGENDARY: Dragon Lands on Wall Street and Hoards the Gold","Banks are on fire. Crypto, with no gold to steal, soars.","@fin-30 @crypto+40 INSR-20");
+E("internet_alive",.9,"legend","LEGENDARY: The Internet Gains Sentience and Buys Itself","It bought media too. It likes cat videos.","@tech+40 @media+20");
+E("raccoon_army",.9,"legend","LEGENDARY: Every Raccoon on Earth Buys Trash Panda Stock","There are a lot of raccoons. They all have accounts.","TRASH+150 #animal+20");
+E("basic_snacks",.9,"legend","LEGENDARY: Universal Basic Snacks Enacted","Everyone gets free snacks and a check. Food stocks feast.","@food+40 $+250");
+E("participation",.8,"legend","LEGENDARY: The Market Is Cancelled. Everyone Gets a Participation Trophy","Cash bonus for showing up. Stocks are disappointed in themselves.","$%+30 *-20");
+
+const EV = Object.fromEntries(EVENTS.map(e=>[e.id,e]));
+const KIND = {good:"Bullish",bad:"Bearish",chaos:"Chaos",rumor:"Rumor",manip:"Manipulation",legend:"Legendary",quiet:"Slow news day",you:"Your move",rival:"Rival"};
+
+/* ---------------- DATA: CHARACTERS ----------------
+   mods: fee, feeLong, feeShort, cashMul, volMul, shortLimit, roundsDelta,
+         startHold {TICKER:$}, rumorSight, tipBonus, chaosMul, trashDrift, immune [eventIds], snack (chance) */
+const CHARS = [
+  {id:"intern",name:"The Intern",lvl:1,bio:"Showed up for a coffee run. Was handed a trading terminal.",
+   pros:["Balanced. 1% fees, 1x short limit"],cons:["No special talents"],mods:{}},
+  {id:"bro",name:"Crypto Bro",lvl:2,bio:"Has laser eyes in every photo, including his passport.",
+   pros:["Starts with $200 of WizardCoin","0.5% trading fees","Wilder price swings (1.3x)"],cons:["Cannot short. Refuses to believe in down."],
+   mods:{fee:.005,volMul:1.3,shortLimit:0,startHold:{WZRD:200}}},
+  {id:"heir",name:"Old Money Heir",lvl:4,bio:"Inherited a fortune and a yacht named Tax Shelter.",
+   pros:["Starts with 3x cash"],cons:["2% trading fees","Career ends 6 rounds early (yacht season)"],
+   mods:{cashMul:3,fee:.02,roundsDelta:-6}},
+  {id:"tinfoil",name:"Conspiracy Theorist",lvl:6,bio:"Was right once. Will not stop talking about it.",
+   pros:["Knows whether every rumor is true","Can tell legit speculation from bogus","+2 Insider Tips per run"],cons:["Starts with 20% less cash","Chaos events twice as likely"],
+   mods:{cashMul:.8,rumorSight:true,tipBonus:2,chaosMul:2}},
+  {id:"raccoon",name:"A Literal Raccoon",lvl:8,bio:"Nobody asked how it got a brokerage account.",
+   pros:["Zero trading fees","Insider at Trash Panda: TRASH trends up","Immune to raccoon scandals"],cons:["15% chance each round to eat 4% of your cash"],
+   mods:{fee:0,trashDrift:.02,immune:["raccoon_scandal"],snack:.15}},
+  {id:"shortking",name:"The Short King",lvl:10,bio:"Has never once bought a stock. Owns a bear-shaped hot tub.",
+   pros:["3x shorting limit","Shorting and covering are free"],cons:["3% fee when buying or selling longs"],
+   mods:{shortLimit:3,feeLong:.03,feeShort:0}},
+];
+const CH = Object.fromEntries(CHARS.map(c=>[c.id,c]));
+
+/* ---------------- DATA: RIVALS ----------------
+   style: momentum | safe | yolo | contrarian | insider    leak: chance per round of knowing the next headline */
+const RIVALS = [
+  {id:"chad",name:"Chad Moneybags III",style:"momentum",leak:.2,color:"#ffcb3b",bio:"Inherited a yacht and a podcast. Buys whatever went up yesterday.",
+   ahead:["Imagine being poor. Couldn't be me.","My yacht just had a yacht.","You're doing great, sweetie. For a peasant."],
+   behind:["Daddy's lawyers will hear about this.","The market is rigged. Against me specifically.","I wasn't even trying. Starting now."]},
+  {id:"gertrude",name:"Grandma Gertrude",style:"safe",leak:.1,color:"#ff8fc4",bio:"Has invested since bricks were invented. Thinks crypto is a cough drop.",
+   ahead:["Slow and steady, dear. Like my knitting.","Have a butterscotch. You look stressed.","In my day we just bought bricks."],
+   behind:["Well, I never.","Back in my day, this would get you grounded.","I'm telling your mother."]},
+  {id:"yolo",name:"Lil' Yolo",style:"yolo",leak:.2,color:"#c48bff",bio:"Nineteen. Has never heard of diversification and refuses to learn.",
+   ahead:["LMAO cope.","Diamond hands, baby!","Ratio + I'm richer + touch grass."],
+   behind:["It's literally a dip. I'm buying more.","Not financial advice, but I'm crying.","This is fine. Everything is fine."]},
+  {id:"prof",name:"Professor Contrarian",style:"contrarian",leak:.2,color:"#7fd8c9",bio:"If everyone's buying, he sells. If everyone's selling, he sells less.",
+   ahead:["As my 400-page paper predicted.","The herd always loses. Moo.","Fascinating. You did the obvious thing."],
+   behind:["The market is simply wrong, temporarily.","My thesis remains intact. My wallet does not.","I'll publish a rebuttal."]},
+  {id:"bot",name:"HAL-GORITHM 9000",style:"insider",leak:.35,color:"#5aa9ff",bio:"A trading bot from AI Everything Corp. Suspiciously well informed.",
+   ahead:["I'm sorry, player. I'm afraid you can't win this.","Computing your defeat: 100% complete.","Beep. Boop. Bankrupt you."],
+   behind:["Error 404: winning not found.","Recalibrating. This is not a malfunction.","I have reported you to the server."]},
+];
+const RV = Object.fromEntries(RIVALS.map(r=>[r.id,r]));
+
+/* ---------------- DATA: NEWS ANCHOR ---------------- */
+const ANCHOR = {name:"Ted Ticker",show:"Action News 9",
+  open:{
+    good:["Good news, folks! Somebody's yacht is getting bigger.","Green on the board! I can finally afford hair gel again.","Investors are cheering. A few are crying. Happy tears, I'm told."],
+    bad:["Brace yourselves, viewers. It's ugly out there.","Folks, I've seen red before, but this is crimson.","Our thoughts go out to everyone holding that stock."],
+    chaos:["I'm being told this is real. I'm also being told to stay calm.","Nobody in the studio knows what's happening. Back to you, me.","This is the weirdest day since yesterday."],
+    rumor:["Unconfirmed reports, folks. Heavy emphasis on unconfirmed.","Take this one with a grain of salt. Maybe a salt mine.","My producer heard it from a pigeon. Here's the story."],
+    manip:["Something smells fishy, and it isn't the cafeteria.","Somewhere, a regulator just woke up.","Whoever's behind this, call me. Asking for a friend."],
+    legend:["Folks... I've waited my whole career to say this.","Stop what you're doing. History is happening.","I'm putting on my good tie for this one."],
+    quiet:["Not much going on. Here's a picture of a duck. Just kidding.","Slow day. I've rearranged my pens twice.","Quiet markets, folks. Too quiet."]},
+  bigGain:["And our viewer at home just made a killing. Show-off.","Somebody tell the player to buy me lunch.","The player is up big. I'm not jealous. I'm fine."],
+  bigLoss:["Somebody check on the player. Gently.","The player's portfolio is now a cautionary tale.","Ouch. We'll be right back after this sad trombone."],
+  bankrupt:["The player is broke. Let's observe a moment of silence.","And that's a bankruptcy, folks. Somebody hide the credit cards."],
+  final:["That's the closing bell. Good night, and good luck with your taxes.","And the market is closed. Go home. Hug your bricks."],
+  overtaken:["Breaking: {R} just passed the player. Awkward.","{R} takes the lead! The player is pretending not to care."],
+  overtake:["The player overtakes {R}! Somebody get a camera on their face.","{R} has been dethroned, folks. Delicious."],
+};
+
+/* ---------------- DATA: UPGRADES (bought with Clout) ---------------- */
+const UPGRADES = [
+  {id:"seed",name:"Seed Money",desc:"+$150 starting cash per level.",max:5,lvl:1,cost:l=>25+l*20},
+  {id:"tip",name:"Insider Tip",desc:"+1 charge per run. See the next headline before it hits.",max:3,lvl:1,cost:l=>35+l*30},
+  {id:"broker",name:"Discount Broker",desc:"Trading fees drop 0.25% per level.",max:3,lvl:1,cost:l=>30+l*25},
+  {id:"shield",name:"Crash Insurance",desc:"+1 charge per run. Refunds every dollar you lose in one round.",max:3,lvl:2,cost:l=>40+l*30},
+  {id:"margin",name:"Margin Account",desc:"+0.5x shorting limit per level.",max:3,lvl:2,cost:l=>30+l*25},
+  {id:"rewind",name:"Time Machine",desc:"+1 charge per run. Undo the last round and keep the memories.",max:2,lvl:3,cost:l=>70+l*50},
+  {id:"mattress",name:"High-Yield Mattress",desc:"Idle cash earns 1.5% interest per round, per level.",max:2,lvl:3,cost:l=>45+l*40},
+  {id:"pump",name:"Market Manipulation",desc:"+1 charge per run. Pump or tank any stock 25%. Regulators notice.",max:3,lvl:4,cost:l=>50+l*35},
+  {id:"luck",name:"Lucky Raccoon Foot",desc:"Legendary events are 60% more likely per level.",max:3,lvl:5,cost:l=>40+l*30},
+  {id:"career",name:"Longer Career",desc:"+3 rounds per run.",max:2,lvl:6,cost:l=>60+l*50},
+];
+
+/* =====================================================================
+   ENGINE
+   ===================================================================== */
+/* Daily challenge runs use a seeded generator stored in the run (R.rs), so everyone gets the same market. */
+function seeded(){R.rs=(R.rs+0x6D2B79F5)|0;let t=R.rs;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;}
+const rnd = ()=> (typeof R!=="undefined"&&R&&R.daily) ? seeded() : Math.random();
+function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h|0;}
+function todayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function prettyDay(k){const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function pick(arr){return arr[Math.floor(rnd()*arr.length)];}
+function wpick(items,wf){const tot=items.reduce((a,x)=>a+wf(x),0);let r=rnd()*tot;for(const x of items){r-=wf(x);if(r<=0)return x;}return items[items.length-1];}
+function money(n){const s=n<0?"-":"";n=Math.abs(n);
+  if(n>=1e9)return s+"$"+(n/1e9).toFixed(2)+"B"; if(n>=1e6)return s+"$"+(n/1e6).toFixed(2)+"M"; if(n>=1e5)return s+"$"+(n/1e3).toFixed(1)+"K";
+  return s+"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pct(n){return (n>=0?"+":"")+n.toFixed(1)+"%";}
+const deep = o=>JSON.parse(JSON.stringify(o));
+
+/* ---- saving ---- */
+const store={get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const META_DEFAULT={xp:0,level:1,clout:0,upgrades:{},char:"intern",stats:{runs:0,best:0,bankrupt:0,completed:0,totalProfit:0}};
+let meta = Object.assign(deep(META_DEFAULT), store.get("mm_meta")||{});
+meta.stats = Object.assign(deep(META_DEFAULT.stats), meta.stats||{});
+let R = store.get("mm_run"); if(R && R.over) R=null;
+function saveMeta(){store.set("mm_meta",meta);}
+function saveRun(){ if(R && !R.over) store.set("mm_run",R); else store.del("mm_run"); }
+
+/* ---- progression ---- */
+const xpNeed = lvl => 60 + lvl*40;
+const ulv = id => meta.upgrades[id]||0;
+const uv = id => (R&&R.daily)?0:ulv(id); // upgrades don't apply in the daily challenge
+
+/* ---- run state helpers ---- */
+let mfilt="all"; // market filter: all | mine | movers | sector key
+const mods = () => (CH[R.char]||CH.intern).mods;
+const S = t => R.stocks.find(s=>s.t===t);
+const listed = () => R.stocks.filter(s=>!s.dl);
+const posQ = t => (R.pos[t]?R.pos[t].q:0);
+function nw(){let v=R.cash;for(const t in R.pos){const s=S(t);if(s&&!s.dl)v+=R.pos[t].q*s.price;}return v;}
+function longVal(){let v=0;for(const t in R.pos){const s=S(t);if(R.pos[t].q>0)v+=R.pos[t].q*s.price;}return v;}
+function shortVal(){let v=0;for(const t in R.pos){const s=S(t);if(R.pos[t].q<0)v+=-R.pos[t].q*s.price;}return v;}
+const feeL = () => R.feeLong!=null?R.feeLong:R.fee;
+const feeS = () => R.feeShort!=null?R.feeShort:R.fee;
+
+function newRun(cid,opts){
+  opts=opts||{};
+  const daily=opts.daily||null;
+  R={daily, rs:daily?hashStr("mayhem:"+daily):0};          // set first so the seeded generator works during setup
+  if(daily) cid=CHARS[Math.floor(rnd()*CHARS.length)].id;
+  const c=CH[cid]||CH.intern, m=c.mods;
+  const brokerCut=.0025*uv("broker");
+  const cash=(daily?1000:500+150*uv("seed"))*(m.cashMul||1);
+  Object.assign(R,{char:c.id,round:1,maxRounds:Math.max(8,(daily?15:20+3*uv("career"))+(m.roundsDelta||0)),
+    cash, fee:Math.max(0,(m.fee!=null?m.fee:.01)-brokerCut),
+    feeLong:m.feeLong!=null?Math.max(0,m.feeLong-brokerCut):null, feeShort:m.feeShort!=null?m.feeShort:null,
+    shortLimit:m.shortLimit===0?0:((m.shortLimit||1)+.5*uv("margin")),
+    volMul:m.volMul||1, vol2:1, volT:0,
+    stocks:COMPANIES.filter(co=>daily||co.unlock<=meta.level).map(co=>{const p=+(co.price*(.85+rnd()*.3)).toFixed(2);return {t:co.t,price:p,hist:[p],mom:[],dl:0};}),
+    pos:{}, pending:[], news:[],
+    charges:daily?{tip:1+(m.tipBonus||0),shield:1,rewind:0,pump:1}:{tip:1+uv("tip")+(m.tipBonus||0), shield:1+uv("shield"), rewind:uv("rewind"), pump:uv("pump")},
+    previewed:false, shieldOn:false, heat:0, snap:null, realized:0, best:null, worst:null, trades:0, over:false, bigEvent:null, tick:0});
+  if(m.startHold) for(const t in m.startHold){const s=S(t); if(s){const q=Math.floor(m.startHold[t]/s.price); R.pos[t]={q,avg:s.price};}}
+  R.startNW=nw(); R.nwHist=[R.startNW]; R.peak=R.startNW;
+  initRival(daily?RIVALS[Math.floor(rnd()*RIVALS.length)].id:pick(RIVALS).id);
+  R.news.unshift({r:1,k:"quiet",h:daily?"Daily Challenge: "+prettyDay(daily)+" Market Opens":"Opening Bell: Welcome to the Absurd Economy",b:"You have "+money(R.cash)+" and a dream. Your rival today is "+RV[R.rv.id].name+". News hits when you end the round."});
+  R.queued=rollNext(); makeSpec();
+  if(!daily) meta.char=c.id;
+  saveMeta(); saveRun(); mfilt="all";
+}
+
+/* ---- rival trader ---- */
+function initRival(id){R.rv={id,cash:R.startNW,pos:{},hist:[R.startNW],lead:null};}
+function rivalNW(){if(!R.rv)return 0;let v=R.rv.cash;for(const t in R.rv.pos){const s=S(t);if(s&&!s.dl)v+=R.rv.pos[t]*s.price;}return v;}
+function rivalTrade(){
+  const rv=R.rv, def=RV[rv.id], L=listed(); if(!L.length) return;
+  rv.cash=rivalNW(); rv.pos={};                                   // liquidate, then rebuild
+  rv.cash*=.995;
+  let picks=[], invest=1;
+  const ev=EV[R.queued.id], f=ev&&ev.fx.filter(x=>x.t&&x.i>0).sort((a,b)=>b.i-a.i)[0];
+  if(f&&rnd()<def.leak){                                          // insider knowledge: front-run good news
+    picks=targetsFor(f.t,R.queued.target).slice().sort((a,b)=>CO[b.t].vol-CO[a.t].vol).slice(0,3);
+  }
+  if(!picks.length){
+    const byChg=L.slice().sort((a,b)=>lastChg(b)-lastChg(a));
+    if(def.style==="momentum") picks=byChg.slice(0,3);
+    else if(def.style==="contrarian") picks=byChg.slice(-3);
+    else if(def.style==="safe"){picks=L.slice().sort((a,b)=>CO[a.t].vol-CO[b.t].vol).slice(0,4); invest=.6;}
+    else if(def.style==="yolo"){const hv=L.slice().sort((a,b)=>CO[b.t].vol-CO[a.t].vol).slice(0,10); picks=[pick(hv)]; if(rnd()<.5) picks.push(pick(hv));}
+    else picks=[pick(L),pick(L),pick(L)];
+  }
+  picks=[...new Set(picks)];
+  const each=rv.cash*invest/picks.length;
+  for(const s of picks){rv.pos[s.t]=(rv.pos[s.t]||0)+each/s.price; rv.cash-=each;}
+}
+
+function evAvailable(e){
+  for(const f of e.fx){
+    if(f.t && f.t!=="*" && f.t!=="?" && f.t[0]!=="#" && f.t[0]!=="@"){const s=S(f.t); if(!s||s.dl) return false;}
+    if(f.t && f.t[0]==="#"){ if(!listed().some(s=>CO[s.t].tags.includes(f.t.slice(1)))) return false; }
+    if(f.t && f.t[0]==="@"){ if(!listed().some(s=>CO[s.t].sector===f.t.slice(1))) return false; }
+  }
+  return listed().length>0;
+}
+function rollNext(){
+  const due=R.pending.filter(p=>p.at<=R.round+1).sort((a,b)=>a.at-b.at);
+  for(const p of due){ R.pending.splice(R.pending.indexOf(p),1);
+    const e=EV[p.id]; if(!e) continue;
+    const tgtOk = !p.target || (S(p.target)&&!S(p.target).dl);
+    if(evAvailable(e)&&tgtOk) return {id:p.id,target:p.target||null,secret:p.secret||null}; }
+  const luck=1+.6*uv("luck"), chaos=mods().chaosMul||1;
+  const pool=EVENTS.filter(e=>!e.chainOnly && evAvailable(e));
+  const e=wpick(pool,x=>x.w*(x.k==="legend"?luck:1)*(x.k==="chaos"?chaos:1));
+  const needT=e.fx.some(f=>f.t==="?");
+  return {id:e.id,target:needT?pick(listed()).t:null};
+}
+const evText = (s,target)=> s.replace(/\{T\}/g, target?CO[target].name:"the market");
+
+function targetsFor(t,target){
+  if(t==="*") return listed();
+  if(t==="?") return target?[S(target)].filter(s=>s&&!s.dl):[];
+  if(t[0]==="#") return listed().filter(s=>CO[s.t].tags.includes(t.slice(1)));
+  if(t[0]==="@") return listed().filter(s=>CO[s.t].sector===t.slice(1));
+  const s=S(t); return s&&!s.dl?[s]:[];
+}
+function applyFx(ev,target,chips){
+  for(const f of ev.fx){
+    if(f.cash!=null){R.cash+=f.cash; chips.push({c:"u",l:"CASH +"+money(f.cash)}); continue;}
+    if(f.cashPct!=null){const a=Math.max(0,R.cash)*f.cashPct/100; R.cash=Math.max(0,R.cash+a); chips.push({c:a>=0?"u":"d",l:"CASH "+(a>=0?"+":"")+money(a)}); continue;}
+    if(f.vol!=null){R.vol2=f.vol; R.volT=f.d; chips.push({c:"n",l:"VOLATILITY x"+f.vol+" · "+f.d+" RDS"}); continue;}
+    if(f.scramble!=null){for(const s of listed()){s.price*=1+(rnd()*2-1)*f.scramble/100;} chips.push({c:"n",l:"ALL PRICES SCRAMBLED ±"+f.scramble+"%"}); continue;}
+    const ts=targetsFor(f.t,target); if(!ts.length) continue;
+    for(const s of ts){
+      const scale=f.t==="*"?CO[s.t].beta:1;
+      const i=(f.i||0)*scale/100;
+      s.price=Math.max(.01,s.price*(1+i));
+      if(f.m) s.mom.push({v:f.m/100,d:f.d||2});
+    }
+    const lab = f.t==="*"?"ALL STOCKS":f.t[0]==="@"?SECTORS[f.t.slice(1)].name.toUpperCase()+" SECTOR":f.t[0]==="#"?f.t.slice(1).toUpperCase()+" STOCKS":ts[0].t;
+    if(f.i) chips.push({c:f.i>0?"u":"d",l:lab+" "+(f.i>0?"+":"")+f.i+"%"+(f.t==="*"?" (×β)":"")});
+    if(f.m) chips.push({c:f.m>0?"u":"d",l:lab+" TREND "+(f.m>0?"↗":"↘")+" "+(f.d||2)+" RDS"});
+  }
+}
+function settleDelist(s,extras){
+  const p=R.pos[s.t];
+  if(p){ if(p.q>0){const loss=p.q*p.avg; R.realized-=loss; noteTrade(s.t,-loss); extras.push("Your "+p.q+" shares of "+s.t+" are now worth $0.");}
+         else {const gain=-p.q*p.avg; R.realized+=gain; noteTrade(s.t,gain); extras.push("Your "+s.t+" short paid off in full: +"+money(gain)+".");}
+         delete R.pos[s.t]; }
+  s.price=0; s.dl=3; s.mom=[];
+}
+function noteTrade(t,pnl){
+  if(!R.best||pnl>R.best.pnl) R.best={t,pnl};
+  if(!R.worst||pnl<R.worst.pnl) R.worst={t,pnl};
+}
+
+/* ---- trading ---- */
+function maxFor(side,t){
+  const s=S(t); if(!s||s.dl) return 0; const q=posQ(t), p=s.price;
+  if(side==="buy") return q<0?0:Math.floor(R.cash/(p*(1+feeL())));
+  if(side==="sell") return Math.max(0,q);
+  if(side==="short"){ if(q>0||R.shortLimit<=0) return 0; const cap=Math.max(0,nw())*R.shortLimit-shortVal(); return Math.max(0,Math.floor(cap/(p*(1+feeS()))));}
+  if(side==="cover") return q<0?Math.min(-q,Math.floor(R.cash/(p*(1+feeS())))):0;
+  return 0;
+}
+function trade(side,t,qty){
+  qty=Math.floor(qty); if(qty<=0) return "Pick a quantity of at least 1.";
+  const mx=maxFor(side,t); if(qty>mx) return mx===0?cantReason(side,t):"You can only "+side+" "+mx+" right now.";
+  const s=S(t), p=s.price, pos=R.pos[t]||{q:0,avg:0};
+  if(side==="buy"){const cost=qty*p*(1+feeL()); R.cash-=cost; pos.avg=(pos.avg*pos.q+cost)/(pos.q+qty); pos.q+=qty;}
+  if(side==="sell"){const got=qty*p*(1-feeL()); R.cash+=got; const pnl=got-pos.avg*qty; R.realized+=pnl; noteTrade(t,pnl); pos.q-=qty;}
+  if(side==="short"){const got=qty*p*(1-feeS()); R.cash+=got; const n=-pos.q; pos.avg=(pos.avg*n+got)/(n+qty); pos.q-=qty;}
+  if(side==="cover"){const cost=qty*p*(1+feeS()); R.cash-=cost; const pnl=pos.avg*qty-cost; R.realized+=pnl; noteTrade(t,pnl); pos.q+=qty;}
+  if(pos.q===0) delete R.pos[t]; else R.pos[t]=pos;
+  R.trades++; saveRun(); return null;
+}
+function cantReason(side,t){
+  const q=posQ(t);
+  if(side==="buy") return q<0?"Cover your short before buying.":"Not enough cash.";
+  if(side==="sell") return "You don't own any "+t+".";
+  if(side==="short") return R.shortLimit<=0?CH[R.char].name+" cannot short.":q>0?"Sell your shares before shorting.":"Short limit reached. Your net worth backs your shorts.";
+  if(side==="cover") return q>=0?"You have no short on "+t+".":"Not enough cash to cover.";
+  return "Can't do that.";
+}
+
+/* ---- the round ---- */
+function advance(){
+  if(R.over||R.pendingEnd) return;
+  const snap=deep(Object.assign({},R,{snap:null}));
+  const before=nw();
+  if(!R.rv) initRival(pick(RIVALS).id);
+  const rvBefore=rivalNW(); rivalTrade();
+  const vm=R.volMul*R.vol2, m=mods();
+  for(const s of listed()){
+    const c=CO[s.t];
+    let r=c.drift+s.mom.reduce((a,x)=>a+x.v,0)+c.vol*vm*gauss()-.025*Math.log(s.price/c.price);
+    if(m.trashDrift&&s.t==="TRASH") r+=m.trashDrift;
+    r=clamp(r,-.6,1.5); s.price=Math.max(.01,s.price*(1+r));
+    s.mom.forEach(x=>x.d--); s.mom=s.mom.filter(x=>x.d>0);
+  }
+  if(R.volT>0 && --R.volT===0) R.vol2=1;
+
+  if(!EV[R.queued.id]) R.queued=rollNext();
+  const q=R.queued, ev=EV[q.id], chips=[], extras=[];
+  let body=evText(ev.b,q.target), secret=null;
+  if((m.immune||[]).includes(ev.id)){ body="Your raccoon lawyer got it thrown out of court. The market shrugs."; }
+  else applyFx(ev,q.target,chips);
+  for(const c of ev.chain||[]) if(rnd()<c.p) R.pending.push({id:c.id,at:R.round+(c.d||1),target:q.target});
+  if(ev.branch){const o=wpick(ev.branch.o,x=>x.w); R.pending.push({id:o.id,at:R.round+ev.branch.d,target:q.target});
+    if(m.rumorSight) secret="Your sources are certain: this rumor is "+(o.truth?"TRUE.":"FALSE.");}
+
+  if(uv("mattress")&&R.cash>0){const i=R.cash*.015*uv("mattress"); R.cash+=i; extras.push("Mattress interest: +"+money(i));}
+  if(m.snack&&R.cash>0&&rnd()<m.snack){const l=R.cash*.04; R.cash-=l; extras.push("Your raccoon ate "+money(l)+" of your cash. It regrets nothing.");}
+  if(R.heat>0){ if(rnd()<.3*R.heat){const f=Math.max(0,R.cash)*.2; R.cash-=f; extras.push("The SEC noticed your manipulation. Fine: "+money(f)+"."); R.heat=0;} else R.heat=Math.max(0,R.heat-.5); }
+
+  for(const s of R.stocks){
+    if(!s.dl && s.price<.5){ extras.push(CO[s.t].name+" went bankrupt and was delisted."); settleDelist(s,extras); }
+    else if(s.dl){ s.dl--; if(s.dl===0){ s.price=+(CO[s.t].price*(.35+rnd()*.3)).toFixed(2); s.hist=[s.price]; extras.push(CO[s.t].name+" emerges from bankruptcy and relists at "+money(s.price)+"."); } }
+    if(!s.dl){ s.hist.push(+s.price.toFixed(4)); if(s.hist.length>40) s.hist.shift(); }
+  }
+  R.round++;
+  let after=nw();
+  if(R.shieldOn){const loss=before-after; if(loss>0){R.cash+=loss; after+=loss; extras.push("Crash Insurance paid out "+money(loss)+".");} else extras.push("Crash Insurance went unused. You didn't lose money this round."); R.shieldOn=false;}
+  R.nwHist.push(after); R.peak=Math.max(R.peak,after);
+  const delta=after-before;
+  if(!R.bigEvent||Math.abs(delta)>Math.abs(R.bigEvent.d)) R.bigEvent={h:evText(ev.h,q.target),d:delta};
+  R.news.unshift({r:R.round-1,k:ev.k,h:evText(ev.h,q.target),b:body});
+  if(R.news.length>40) R.news.pop();
+  for(const t in R.rv.pos){const s=S(t); if(!s||s.dl) delete R.rv.pos[t];}
+  const rvAfter=rivalNW(); R.rv.hist.push(rvAfter);
+  const lead=after>=rvAfter?"you":"rival", prevLead=R.rv.lead; R.rv.lead=lead;
+  let rivalMsg=null, swap=null;
+  const rdef=RV[R.rv.id];
+  if(prevLead&&prevLead!==lead){ swap=lead==="rival"?"overtaken":"overtake";
+    rivalMsg=pick(lead==="rival"?rdef.ahead:rdef.behind);
+    R.news.unshift({r:R.round-1,k:"rival",h:lead==="rival"?rdef.name+" Takes the Lead":"You Overtake "+rdef.name,b:'"'+rivalMsg+'"'}); }
+  else if(rnd()<.3) rivalMsg=pick(lead==="rival"?rdef.ahead:rdef.behind);
+  R.snap=snap; R.previewed=false; R.tick++;
+  let end=null; if(after<=0) end="bankrupt"; else if(R.round>R.maxRounds) end="done";
+  if(!end){ R.queued=rollNext(); makeSpec(); } else R.pendingEnd=end;
+  saveRun();
+  return {ev,head:evText(ev.h,q.target),body,chips,extras,before,after,secret,end,rv:{before:rvBefore,after:rvAfter,msg:rivalMsg,swap}};
+}
+
+/* ---- speculation desk: unverified stories that hint at (or mislead about) the next event ---- */
+const SPEC_UP=["Anonymous Source Says {S} Is About to Pop Off","Analyst With a Suspiciously Good Tan Turns Bullish on {S}","Intern Overhears Executives Laughing Happily About {S}","Psychic Analyst Says Tea Leaves Strongly Favor {S}","Forum Post Claims {S} Has Big News Coming","Delivery Driver Spots Champagne Going Into {S} Offices","Parrot Repeats {S} to the Moon, Unprompted","Chart Guy Draws a Very Hopeful Line Under {S}","Someone's Cousin Says {S} Is a Sure Thing","Office Plant at {S} Suddenly Thriving; Insiders Read Into It"];
+const SPEC_DN=["Insider Claims {S} Is Not Okay","Man at Gas Station Warns Everyone About {S}","Lights On Very Late at {S}; Nobody Smiling","Analyst Says {S} Smells Funny, Won't Elaborate","Leaked Calendar Entry Reads {S}: Uh Oh","Shredder Running Nonstop Near {S}","Fortune Cookie Predicts Doom for {S}","Short Seller Seen Shopping for a Bigger Yacht Near {S}","Gloomy Cloud Spotted Hovering Over {S}","Rumor: Executives at {S} Updating Their Resumes"];
+const SPEC_BODY=["Unverified. Our reporter heard it from a guy who knows a guy.","Nobody will go on the record. One person went on a skateboard.","Our sources are 60% confident and 100% loud.","This may be nothing. It may also be something. We report, you panic.","The tip arrived on a napkin. The napkin was damp.","Experts disagree. Several experts are the same person in hats.","Take this with a grain of salt. Possibly a whole potato."];
+const SPEC_SRC=["Guy at the Bar","Leaked Napkin","Anonymous Forum","Very Confident Uncle","Psychic Hotline","Respected Analyst (Allegedly)","Overheard in Elevator","Group Chat Screenshot"];
+function specSubject(f,target){
+  if(!f||!f.t) return null;
+  if(f.t==="*") return {n:"the Whole Market",key:"*"};
+  if(f.t==="?") return target?{n:CO[target].name,key:target}:null;
+  if(f.t[0]==="@") return {n:"the "+SECTORS[f.t.slice(1)].name+" Sector",key:f.t};
+  if(f.t[0]==="#") return {n:f.t.slice(1)[0].toUpperCase()+f.t.slice(2)+" Stocks",key:f.t};
+  return CO[f.t]?{n:CO[f.t].name,key:f.t}:null;
+}
+function randomSubject(){
+  if(rnd()<.35){const ks=activeSectors();const k=pick(ks);return {n:"the "+SECTORS[k].name+" Sector",key:"@"+k};}
+  const s=pick(listed());return {n:CO[s.t].name,key:s.t};
+}
+function makeSpec(){
+  const items=[], used=new Set();
+  const ev=EV[R.queued.id];
+  const f=ev?ev.fx.filter(x=>x.t&&x.i).sort((a,b)=>Math.abs(b.i)-Math.abs(a.i))[0]:null;
+  const real=specSubject(f,R.queued.target);
+  const add=(subj,dir,truth)=>{used.add(subj.key);items.push({h:pick(dir>0?SPEC_UP:SPEC_DN).replace("{S}",subj.n),b:pick(SPEC_BODY),src:pick(SPEC_SRC),truth});};
+  if(real&&rnd()<.75){const honest=rnd()<.72; add(real,honest?Math.sign(f.i):-Math.sign(f.i),honest);}
+  const n=2+(rnd()<.5?1:0);
+  let guard=0; while(items.length<n&&guard++<20){const sub=randomSubject(); if(used.has(sub.key)) continue; add(sub,rnd()<.5?1:-1,false);}
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+  R.spec=items; R.specRound=R.round;
+}
+
+/* ---- abilities ---- */
+function useRewind(){
+  if(!R.snap||R.charges.rewind<=0) return false;
+  const ch=Object.assign({},R.charges); ch.rewind--;
+  const keepNews=R.news.slice();
+  R=R.snap; R.charges=ch; R.snap=null; R.previewed=true; R.shieldOn=false; R.pendingEnd=null; R.tick++;
+  R.news=keepNews; R.news.unshift({r:R.round,k:"you",h:"You Rewound Time",b:"It's round "+R.round+" again. You remember exactly what's coming: "+evText(EV[R.queued.id].h,R.queued.target)+"."});
+  saveRun(); return true;
+}
+function usePump(t,dir){
+  const s=S(t); if(!s||s.dl||R.charges.pump<=0) return;
+  R.charges.pump--; s.price=Math.max(.01,s.price*(dir>0?1.25:.75)); s.hist[s.hist.length-1]=s.price;
+  s.mom.push({v:dir>0?.05:-.05,d:2}); R.heat+=1;
+  R.news.unshift({r:R.round,k:"you",h:dir>0?"You Pumped "+CO[t].name:"You Tanked "+CO[t].name,b:"Mysterious accounts flood the forums. "+t+" moves 25%. Regulators are sniffing around."});
+  saveRun();
+}
+
+/* ---- end of run ---- */
+let RECAP=null;
+function finishRun(reason){
+  const final=Math.max(0,nw()), ret=(final-R.startNW)/R.startNW*100, rounds=R.round-1;
+  let xp=10+rounds*4+Math.round(Math.min(Math.max(0,ret),800)*.5);
+  if(reason==="done") xp+=40; if(ret>=100) xp+=30; if(reason==="quit") xp=Math.round(xp/2);
+  const rvFinal=R.rv?rivalNW():0, beat=final>rvFinal;
+  if(R.rv&&beat&&reason!=="quit") xp+=25;
+  let clout=Math.round(xp*.6), daily=null;
+  if(R.daily){ meta.daily=meta.daily||{}; const prev=meta.daily[R.daily]; const first=prev==null;
+    if(first) clout+=40;
+    meta.daily[R.daily]=prev==null?ret:Math.max(prev,ret);
+    const keys=Object.keys(meta.daily).sort(); while(keys.length>30) delete meta.daily[keys.shift()];
+    daily={key:R.daily,best:meta.daily[R.daily],first,newBest:prev==null||ret>prev}; }
+  const oldLvl=meta.level; meta.xp+=xp; meta.clout+=clout;
+  while(meta.xp>=xpNeed(meta.level)){meta.xp-=xpNeed(meta.level); meta.level++;}
+  const unlocks=[];
+  for(let l=oldLvl+1;l<=meta.level;l++){
+    const nc=COMPANIES.filter(c=>c.unlock===l); if(nc.length) unlocks.push("New compan"+(nc.length>1?"ies":"y")+": "+nc.map(c=>c.name+" ("+SECTORS[c.sector].short+")").join(", "));
+    CHARS.filter(c=>c.lvl===l).forEach(c=>unlocks.push("New trader: "+c.name));
+    UPGRADES.filter(u=>u.lvl===l).forEach(u=>unlocks.push("New upgrade: "+u.name));
+  }
+  const st=meta.stats; st.runs++; st.best=Math.max(st.best,final); st.totalProfit+=final-R.startNW;
+  if(reason==="bankrupt") st.bankrupt++; if(reason==="done") st.completed++;
+  RECAP={reason,final,ret,rounds,max:R.maxRounds,peak:R.peak,best:R.best,worst:R.worst,trades:R.trades,big:R.bigEvent,hist:R.nwHist.slice(),xp,clout,oldLvl,newLvl:meta.level,unlocks,char:R.char,start:R.startNW,
+    rival:R.rv?{id:R.rv.id,final:rvFinal,hist:R.rv.hist.slice(),beat}:null,daily};
+  R.over=true; saveMeta(); store.del("mm_run"); R=null;
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const app=document.getElementById("app");
+
+/* ---------- SOUND (synthesized with Web Audio, no files) ---------- */
+const SFX={ctx:null,
+  get on(){return meta.sound!==false;},
+  init(){ if(this.ctx||!this.on) return; try{const AC=window.AudioContext||window.webkitAudioContext; if(AC){this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=.5; this.master.connect(this.ctx.destination);}}catch(e){} },
+  tone(f,dur,type,vol,at,slide){ const c=this.ctx; if(!c) return; const t=c.currentTime+(at||0); const o=c.createOscillator(), g=c.createGain();
+    o.type=type||"square"; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||.15,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+dur+.05); },
+  noise(dur,vol,at,hp){ const c=this.ctx; if(!c) return; const t=c.currentTime+(at||0), n=Math.floor(c.sampleRate*dur), buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n); const src=c.createBufferSource(); src.buffer=buf; const f=c.createBiquadFilter(); f.type="highpass"; f.frequency.value=hp||1000;
+    const g=c.createGain(); g.gain.value=vol||.1; src.connect(f); f.connect(g); g.connect(this.master); src.start(t); },
+  play(name){ if(!this.on) return; this.init(); const c=this.ctx; if(!c) return; if(c.state==="suspended") c.resume();
+    const T=this.tone.bind(this);
+    switch(name){
+      case "tap": T(1800,.03,"square",.03); break;
+      case "buy": T(1318,.08,"square",.1); T(1760,.22,"square",.1,.07); this.noise(.12,.05,.05,6000); break;
+      case "sell": T(988,.07,"square",.09); T(1318,.18,"square",.09,.06); break;
+      case "short": T(660,.12,"sawtooth",.08,0,330); T(440,.15,"square",.06,.1); break;
+      case "cover": T(523,.08,"triangle",.12); T(784,.16,"triangle",.12,.07); break;
+      case "error": T(160,.18,"sawtooth",.12); T(120,.22,"sawtooth",.1,.08); break;
+      case "news": T(587,.12,"square",.08); T(880,.12,"square",.08,.12); T(1175,.3,"square",.08,.24); break;
+      case "legend": [523,659,784,1047,1319,1568].forEach((f,i)=>T(f,.35,"triangle",.1,i*.07)); this.noise(.6,.04,.3,8000); break;
+      case "gain": [659,784,988,1319].forEach((f,i)=>T(f,.18,"square",.08,i*.06)); break;
+      case "crash": T(392,.35,"sawtooth",.1,0,370); T(370,.35,"sawtooth",.1,.38,349); T(349,.35,"sawtooth",.1,.76,330); T(330,.9,"sawtooth",.1,1.14,220); break;
+      case "bankrupt": T(440,1.6,"sawtooth",.12,0,55); this.noise(.8,.06,.2,300); break;
+      case "levelup": [523,659,784,1047].forEach((f,i)=>T(f,.22,"square",.1,i*.11)); T(1047,.6,"triangle",.1,.44); break;
+      case "rival": T(330,.12,"square",.1); T(262,.25,"square",.1,.13); break;
+      case "power": T(220,.3,"sine",.15,0,880); break;
+      case "blip": T(380+Math.random()*260,.045,"square",.025); break;
+    }
+  }
+};
+
+/* ---------- NEWS ANCHOR portrait (original character, drawn in SVG) ---------- */
+function anchorSVG(mood,size){
+  const mouth={happy:'<path d="M26 44 Q32 51 38 44" stroke="#3b1d14" stroke-width="2.4" fill="#7a2b2b"/>',sad:'<path d="M26 48 Q32 42 38 48" stroke="#3b1d14" stroke-width="2.4" fill="none"/>',
+    shock:'<ellipse cx="32" cy="46" rx="4" ry="5" fill="#3b1d14"/>',neutral:'<path d="M27 46 L37 46" stroke="#3b1d14" stroke-width="2.4"/>'}[mood]||"";
+  const brow=mood==="sad"?'<path d="M20 29 L28 31 M44 29 L36 31" stroke="#2a1a10" stroke-width="2.2"/>':mood==="shock"?'<path d="M20 26 L28 25 M36 25 L44 26" stroke="#2a1a10" stroke-width="2.2"/>':'<path d="M20 29 L28 28 M36 28 L44 29" stroke="#2a1a10" stroke-width="2.2"/>';
+  return '<svg viewBox="0 0 64 64" width="'+(size||56)+'" height="'+(size||56)+'" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#13202b"/>'+
+   '<path d="M8 64 Q10 52 22 50 L32 56 L42 50 Q54 52 56 64Z" fill="#23365a"/><path d="M29 52 L32 64 L35 52 L32 50Z" fill="#ff3d61"/><path d="M26 50 L32 56 L38 50" fill="#e9eef2"/>'+
+   '<ellipse cx="32" cy="36" rx="14" ry="16" fill="#f0c08f"/><ellipse cx="18" cy="37" rx="2.5" ry="4" fill="#e3ae7c"/><ellipse cx="46" cy="37" rx="2.5" ry="4" fill="#e3ae7c"/>'+
+   '<path d="M17 32 Q15 14 33 15 Q50 15 47 30 Q44 22 36 22 Q38 18 30 20 Q22 21 17 32Z" fill="#3a2414"/><path d="M33 15 Q44 10 50 18 Q46 16 41 18Z" fill="#3a2414"/>'+
+   brow+'<circle cx="25" cy="35" r="2.2" fill="#1b1b1b"/><circle cx="39" cy="35" r="2.2" fill="#1b1b1b"/><circle cx="25.7" cy="34.3" r=".7" fill="#fff"/><circle cx="39.7" cy="34.3" r=".7" fill="#fff"/>'+
+   '<path d="M32 36 L30 41 L33 41" stroke="#c98f62" stroke-width="1.5" fill="none"/>'+mouth+
+   '<rect x="46" y="44" width="6" height="12" rx="2" fill="#555"/><circle cx="49" cy="43" r="4.5" fill="#222" stroke="#666"/></svg>';
+}
+function anchorMood(k,d){ if(k==="legend"||k==="chaos") return "shock"; if(d<-.1||k==="bad") return "sad"; if(d>.05||k==="good") return "happy"; return "neutral"; }
+function anchorLine(res){
+  const d=res.before>0?(res.after-res.before)/res.before:0, rn=RV[R.rv.id].name;
+  let line=pick(ANCHOR.open[res.ev.k]||ANCHOR.open.quiet);
+  if(res.end==="bankrupt") line+=" "+pick(ANCHOR.bankrupt);
+  else if(res.rv&&res.rv.swap) line+=" "+pick(ANCHOR[res.rv.swap]).replace("{R}",rn);
+  else if(d>.1) line+=" "+pick(ANCHOR.bigGain);
+  else if(d<-.1) line+=" "+pick(ANCHOR.bigLoss);
+  if(res.end==="done") line+=" "+pick(ANCHOR.final);
+  return line;
+}
+let typer=null;
+function typeInto(el,text){ if(typer) clearInterval(typer); el.textContent=""; let i=0;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=text;return;}
+  typer=setInterval(()=>{ i+=2; el.textContent=text.slice(0,i); if(i%4===0&&i<60) SFX.play("blip"); if(i>=text.length){clearInterval(typer);typer=null;} },28); }
+let screen=R?"home":"home", tab="market", DS=null, sheet=null, CARD=null, confirmQuit=false, confirmReset=false, lastNW=null, lastTick=-1;
+
+const ICON={
+  tip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  rewind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 6L4 12l7 6V6zM20 6l-7 6 7 6V6z"/></svg>',
+  pump:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11v2l13 5V6L3 11z"/><path d="M16 9a3 3 0 010 6M7 13.5V18h3v-3.4"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+};
+
+function chartSVG(vals,w,h,o={}){
+  vals=vals.filter(v=>v!=null); if(!vals.length) vals=[0]; if(vals.length<2) vals=[vals[0],vals[0]];
+  const cmp=o.cmp&&o.cmp.length>1?o.cmp:null;
+  const pr=o.labels?44:0, mn=Math.min(...vals,...(cmp||[]),o.ref??Infinity), mx=Math.max(...vals,...(cmp||[]),o.ref??-Infinity);
+  const span=(mx-mn)||Math.abs(mx)*.1||1, lo=mn-span*.12, hi=mx+span*.12, W=w-pr, n=vals.length;
+  const x=i=>i/(n-1)*W, y=v=>h-(v-lo)/(hi-lo)*h;
+  const up=vals[n-1]>=vals[0], col=up?"var(--up)":"var(--down)", id="g"+Math.random().toString(36).slice(2,8);
+  const pts=vals.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+  let s='<svg viewBox="0 0 '+w+' '+h+'" '+(o.spark?'width="'+w+'" height="'+h+'"':'')+' aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(up?"#3dff8f":"#ff3d61")+'" stop-opacity=".35"/><stop offset="1" stop-color="'+(up?"#3dff8f":"#ff3d61")+'" stop-opacity="0"/></linearGradient></defs>';
+  if(o.labels){for(let k=0;k<=3;k++){const v=lo+(hi-lo)*(k+.5)/4, yy=y(v).toFixed(1);
+    s+='<line x1="0" x2="'+W+'" y1="'+yy+'" y2="'+yy+'" stroke="#1c2a36" stroke-width="1"/><text x="'+(w-2)+'" y="'+(+yy+4)+'" text-anchor="end" fill="#7690a0" font-size="10" font-family="IBM Plex Mono,monospace">'+(v>=1000?(v/1000).toFixed(1)+"K":v.toFixed(v<10?2:0))+'</text>';}}
+  if(o.ref!=null){const yy=y(o.ref).toFixed(1); s+='<line x1="0" x2="'+W+'" y1="'+yy+'" y2="'+yy+'" stroke="#ffcb3b" stroke-dasharray="4 4" stroke-width="1"/>';}
+  if(cmp){const cn=Math.max(n,cmp.length);s+='<polyline points="'+cmp.map((v,i)=>(i/(cn-1)*W).toFixed(1)+","+y(v).toFixed(1)).join(" ")+'" fill="none" stroke="'+(o.cmpColor||"#7690a0")+'" stroke-width="1.6" stroke-dasharray="5 4"/>';}
+  s+='<polygon points="0,'+h+' '+pts+' '+W+','+h+'" fill="url(#'+id+')"/><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="'+(o.spark?1.6:2)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(!o.spark) s+='<circle cx="'+x(n-1).toFixed(1)+'" cy="'+y(vals[n-1]).toFixed(1)+'" r="4" fill="'+col+'"/>';
+  return s+'</svg>';
+}
+
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2300);}
+function burst(x,y,good){for(let i=0;i<14;i++){const c=document.createElement("span");c.className="coin"+(good?"":" r");c.style.left=x+"px";c.style.top=y+"px";
+  const a=Math.random()*Math.PI*2,d=50+Math.random()*90;c.style.setProperty("--dx",Math.cos(a)*d+"px");c.style.setProperty("--dy",(Math.sin(a)*d-40)+"px");document.body.appendChild(c);setTimeout(()=>c.remove(),950);}}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function shake(){app.classList.remove("shake");void app.offsetWidth;app.classList.add("shake");}
+function countUp(el,from,to){const t0=performance.now(),dur=700;const f=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=money(from+(to-from)*e);if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
+
+/* ---------- HOME ---------- */
+function candlesSVG(){let s='<svg class="candles" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">',p=60;
+  for(let i=0;i<30;i++){const o=p,c=clamp(p+(Math.random()-.48)*22,10,110),hi=Math.min(o,c)-Math.random()*8,lo=Math.max(o,c)+Math.random()*8,up=c<o,x=i*10+3;
+    s+='<line x1="'+(x+2)+'" x2="'+(x+2)+'" y1="'+hi+'" y2="'+lo+'" stroke="'+(up?"#3dff8f":"#ff3d61")+'"/><rect x="'+x+'" y="'+Math.min(o,c)+'" width="4" height="'+Math.max(2,Math.abs(c-o))+'" fill="'+(up?"#3dff8f":"#ff3d61")+'"/>';p=c;}
+  return s+'</svg>';}
+function dailyPreview(k){ const saveR=R; R={daily:k,rs:hashStr("mayhem:"+k)}; const c=CHARS[Math.floor(rnd()*CHARS.length)]; R=saveR; return c; }
+function dailyCardHTML(saved){
+  const k=todayKey(), c=dailyPreview(k), best=meta.daily&&meta.daily[k];
+  const inDaily=saved&&!saved.over&&saved.daily===k;
+  return '<div class="dailycard"><h3>Daily Challenge<span class="lbl">'+prettyDay(k)+'</span></h3>'+
+   '<div class="meta"><span class="chip">Trader: '+c.name+'</span><span class="chip">15 rounds</span><span class="chip">All 100 stocks</span><span class="chip">No upgrades</span></div>'+
+   '<p class="muted" style="margin:0;font-size:13px;line-height:1.4">Same market, same news, same rival for everyone today. '+(best!=null?'Your best today: <b class="mono '+(best>=0?"up":"down")+'">'+pct(best)+'</b>':'First finish today earns +40 Clout.')+'</p>'+
+   '<button class="btn btn-primary" style="background:var(--news);box-shadow:0 0 24px rgba(255,203,59,.25)" data-act="daily">'+(inDaily?"Resume today's challenge":best!=null?"Try again":"Play today's challenge")+'</button></div>';
+}
+function renderHome(){
+  const need=xpNeed(meta.level), st=meta.stats, saved=store.get("mm_run");
+  app.innerHTML='<div class="scroll"><div class="home gut">'+
+   '<button class="icon-btn soundbtn" data-act="sound" aria-label="Toggle sound">'+sndIcon()+'</button>'+
+   '<div class="logo-wrap">'+candlesSVG()+'<h1 class="logo"><span class="a">MARKET</span><span class="b">MAYHEM</span></h1><p class="tagline">The economy is fake. The gains are also fake. Get rich anyway.</p></div>'+
+   '<div class="lvlcard"><div class="lvlrow"><span class="lvl-big">LEVEL '+meta.level+'</span><span class="clout">'+meta.clout+' CLOUT</span></div>'+
+   '<div class="bar"><i style="width:'+Math.round(meta.xp/need*100)+'%"></i></div><div class="lvlrow"><span class="lbl">'+meta.xp+' / '+need+' XP</span><span class="lbl">Trader: '+CH[meta.char].name+'</span></div></div>'+
+   dailyCardHTML(saved)+
+   '<div class="menu">'+(saved&&!saved.over?'<button class="btn btn-primary" data-act="continue">Continue run · Round '+saved.round+'</button><button class="btn btn-ghost" data-act="newrun">New run</button>':'<button class="btn btn-primary" data-act="newrun">Start a run</button>')+
+   '<div class="menu2"><button class="btn btn-ghost" data-act="go" data-s="upgrades">Upgrades</button><button class="btn btn-ghost" data-act="go" data-s="chars">Traders</button></div></div>'+
+   '<div class="stats"><div class="stat"><span class="lbl">Runs</span><b>'+st.runs+'</b></div><div class="stat"><span class="lbl">Best</span><b>'+money(st.best)+'</b></div><div class="stat"><span class="lbl">Bankrupt</span><b>'+st.bankrupt+'</b></div></div>'+
+   '<details class="howto"><summary>How to play</summary><ul><li>Each run starts with $500. You get '+(20+3*ulv("career"))+' rounds to grow it.</li><li>100 companies across 13 sectors. Filter the market by sector, your holdings, or the biggest movers.</li><li>Tap a stock to <b>buy</b> or <b>short</b> it. Shorts profit when prices fall.</li><li>Some news hits a whole sector at once, so spreading out (or going all in) is a real choice.</li><li>Press <b>Next Round</b>: prices move, then breaking news hits. News can chain into follow-ups days later.</li><li>Rumors resolve the next round. Trends (↗↘) keep pushing prices for a few rounds.</li><li>Net worth at $0 means bankruptcy. Every run earns XP and Clout for permanent upgrades.</li></ul></details>'+
+   (confirmReset?'<div class="card"><p>Erase all levels, upgrades and stats?</p><div class="menu2"><button class="btn btn-danger" data-act="resetyes">Erase</button><button class="btn btn-ghost" data-act="resetno">Keep</button></div></div>':'<button class="linkbtn" data-act="reset">Reset progress</button>')+
+   '</div></div>';
+}
+
+function renderChars(){
+  app.innerHTML='<div class="subhead gut"><button class="back" data-act="go" data-s="home" aria-label="Back">‹</button><h2>Pick a trader</h2></div><div class="scroll"><div class="list gut">'+
+  CHARS.map(c=>{const lock=meta.level<c.lvl;return '<button class="card'+(lock?" locked":"")+(meta.char===c.id?" sel":"")+'" data-act="pickchar" data-id="'+c.id+'"><h3>'+c.name+'<span class="lbl">'+(lock?"Level "+c.lvl:meta.char===c.id?"Last played":"Tap to start")+'</span></h3><p>'+c.bio+'</p>'+
+    c.pros.map(p=>'<div class="perk p">'+p+'</div>').join("")+c.cons.map(p=>'<div class="perk c">'+p+'</div>').join("")+'</button>';}).join("")+
+  '</div></div>';
+}
+
+function renderUpgrades(){
+  app.innerHTML='<div class="subhead gut"><button class="back" data-act="go" data-s="home" aria-label="Back">‹</button><h2>Upgrades</h2><span class="clout">'+meta.clout+' CLOUT</span></div><div class="scroll"><div class="list gut">'+
+  UPGRADES.map(u=>{const l=ulv(u.id),lock=meta.level<u.lvl,maxed=l>=u.max,cost=u.cost(l);
+    return '<div class="card'+(lock?" locked":"")+'"><h3>'+u.name+'<span class="lbl">'+(lock?"Level "+u.lvl:l+" / "+u.max)+'</span></h3><p>'+u.desc+'</p><div class="uprow"><div class="pips">'+Array.from({length:u.max},(_,i)=>'<i class="'+(i<l?"on":"")+'"></i>').join("")+'</div>'+
+    '<button class="buy-up" data-act="buyup" data-id="'+u.id+'" '+(lock||maxed||meta.clout<cost?"disabled":"")+'>'+(maxed?"MAXED":lock?"LOCKED":cost+" CLOUT")+'</button></div></div>';}).join("")+
+  '<p class="muted" style="text-align:center;font-size:13px">Earn Clout by finishing runs. Bigger returns, more Clout.</p></div></div>';
+}
+
+/* ---------- RUN ---------- */
+function rowHTML(s,flash){
+  const c=CO[s.t], q=posQ(s.t);
+  if(s.dl) return '<div class="row dl"><div class="tk"><span class="tkr">'+s.t+'</span><span class="nm">'+c.name+'</span></div><span></span><div class="px"><span class="chg muted">DELISTED</span><span class="chg muted">back in '+s.dl+'</span></div></div>';
+  const prev=s.hist.length>1?s.hist[s.hist.length-2]:s.hist[0], ch=(s.price-prev)/prev*100;
+  const fl=flash&&s.hist.length>1?(ch>=0?" flash-up":" flash-down"):"";
+  return '<button class="row" data-act="stock" data-t="'+s.t+'"><div class="tk"><span class="tkr">'+(mfilt==="all"&&tab==="market"?"":'<span class="sdot" style="background:'+SECTORS[c.sector].hue+'"></span>')+s.t+(q?'<span class="badge '+(q>0?"L":"S")+'">'+(q>0?"LONG ":"SHORT ")+Math.abs(q)+'</span>':"")+'</span><span class="nm">'+c.name+'</span></div>'+
+    chartSVG(s.hist.slice(-14),64,26,{spark:1})+'<div class="px"><span class="price'+fl+'">'+money(s.price)+'</span><span class="chg '+(ch>=0?"up":"down")+'">'+pct(ch)+'</span></div></button>';
+}
+function lastChg(s){const p=s.hist.length>1?s.hist[s.hist.length-2]:s.hist[0];return p?(s.price-p)/p*100:0;}
+function sectorStats(k){const ss=R.stocks.filter(s=>CO[s.t].sector===k),L=ss.filter(s=>!s.dl);
+  const avg=L.length?L.reduce((a,s)=>a+lastChg(s),0)/L.length:0; let ex=0; ss.forEach(s=>{if(R.pos[s.t])ex+=R.pos[s.t].q*s.price;});
+  return {n:ss.length,avg,ex,listed:L.length};}
+function activeSectors(){return Object.keys(SECTORS).filter(k=>R.stocks.some(s=>CO[s.t].sector===k));}
+function filtersHTML(){
+  const nPos=Object.keys(R.pos).length;
+  let h='<div class="filters gut" role="tablist">';
+  h+='<button class="fchip'+(mfilt==="all"?" on":"")+'" data-act="filt" data-f="all"><span class="ol">All</span> <span class="c">'+R.stocks.length+'</span></button>';
+  h+='<button class="fchip'+(mfilt==="mine"?" on":"")+'" data-act="filt" data-f="mine"><span class="ol">Mine</span> <span class="c">'+nPos+'</span></button>';
+  h+='<button class="fchip'+(mfilt==="movers"?" on":"")+'" data-act="filt" data-f="movers"><span class="ol">Movers</span></button>';
+  for(const k of activeSectors()){const st=sectorStats(k);
+    h+='<button class="fchip'+(mfilt===k?" on":"")+'" data-act="filt" data-f="'+k+'"><span class="sdot" style="background:'+SECTORS[k].hue+'"></span><span class="ol">'+SECTORS[k].short+'</span> <span class="c '+(st.avg>=0?"up":"down")+'">'+pct(st.avg)+'</span></button>';}
+  return h+'</div>';
+}
+function filteredStocks(){
+  if(mfilt==="mine") return R.stocks.filter(s=>R.pos[s.t]);
+  if(mfilt==="movers") return listed().slice().sort((a,b)=>Math.abs(lastChg(b))-Math.abs(lastChg(a))).slice(0,12);
+  if(SECTORS[mfilt]) return R.stocks.filter(s=>CO[s.t].sector===mfilt);
+  return R.stocks;
+}
+function marketHTML(flash){
+  let h='<div class="rows gut">';
+  if(mfilt==="all"){
+    for(const k of activeSectors()){const st=sectorStats(k);
+      h+='<button class="sechead" data-act="filt" data-f="'+k+'"><span class="sdot" style="background:'+SECTORS[k].hue+'"></span><span class="sn">'+SECTORS[k].name.toUpperCase()+'</span><span class="cnt">'+st.n+' stocks</span><span class="chg '+(st.avg>=0?"up":"down")+'">'+pct(st.avg)+'</span></button>';
+      h+=R.stocks.filter(s=>CO[s.t].sector===k).map(s=>rowHTML(s,flash)).join("");}
+  } else {
+    const list=filteredStocks();
+    if(SECTORS[mfilt]){const st=sectorStats(mfilt);
+      h+='<div class="secsum"><div class="stat"><span class="lbl">Sector avg</span><b class="'+(st.avg>=0?"up":"down")+'">'+pct(st.avg)+'</b></div><div class="stat"><span class="lbl">Listed</span><b>'+st.listed+' / '+st.n+'</b></div><div class="stat"><span class="lbl">Your exposure</span><b class="'+(st.ex>=0?"":"down")+'">'+money(st.ex)+'</b></div></div>';}
+    if(!list.length) h+='<div class="empty-note">'+(mfilt==="mine"?"You don't hold anything yet. Tap any stock to buy or short it.":"Nothing here right now.")+'</div>';
+    h+=list.map(s=>rowHTML(s,flash)).join("");
+  }
+  return h+'</div>';
+}
+function specHTML(){
+  if(!R.spec||R.specRound!==R.round) makeSpec();
+  const sight=!!mods().rumorSight;
+  return '<div class="spec"><div class="spec-head"><span class="lbl">Speculation desk · before round '+R.round+' ends</span></div>'+
+    '<p class="spec-note">Unverified chatter. Some of it hints at what is coming next round. Some of it is nonsense.</p>'+
+    R.spec.map(x=>'<div class="specitem"><div class="meta"><span class="kind k-spec">Speculation</span><span class="lbl">Source: '+x.src+'</span>'+
+      (sight?'<span class="kind '+(x.truth?"k-good":"k-bad")+'">'+(x.truth?"Legit":"Bogus")+'</span>':'')+'</div><h4>'+x.h+'</h4><p>'+x.b+'</p></div>').join("")+'</div>';
+}
+const sndIcon=()=>meta.sound===false?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+function rivalFace(id,cls){const r=RV[id];return '<span class="rvface '+(cls||"")+'" style="background:'+r.color+'">'+r.name.replace(/[^A-Z0-9]/g,"").slice(0,2)+'</span>';}
+function rivalLineHTML(){ if(!R.rv) return ""; const r=RV[R.rv.id], v=rivalNW(), me=nw(), diff=me-v, rp=(v-R.startNW)/R.startNW*100;
+  return '<button class="rivalline" data-act="rival">'+rivalFace(r.id)+'<span class="nm3">'+r.name+'</span><b class="'+(rp>=0?"up":"down")+'">'+money(v)+'</b><span class="mono '+(diff>=0?"up":"down")+'">'+(diff>=0?"You lead "+money(diff):"Behind "+money(-diff))+'</span></button>';}
+function renderRun(){
+  const v=nw(), pl=v-R.startNW, plp=pl/R.startNW*100, last=R.nwHist.length>1?R.nwHist[R.nwHist.length-2]:R.startNW, rd=v-last;
+  const flash=lastTick!==R.tick;
+  const movers=listed().slice().sort((a,b)=>Math.abs(lastChg(b))-Math.abs(lastChg(a))).slice(0,5);
+  const tapeItems=activeSectors().map(k=>{const c=sectorStats(k).avg;return '<span class="sec"><b>'+SECTORS[k].short.toUpperCase()+'</b><span class="'+(c>=0?"up":"down")+'">'+(c>=0?"▲":"▼")+Math.abs(c).toFixed(1)+'%</span></span>';}).join("")+
+    '<span class="hl">● '+(R.news[0]?R.news[0].h:"")+'</span>'+
+    movers.map(s=>{const c=lastChg(s);return '<span><b>'+s.t+'</b><span class="'+(c>=0?"up":"down")+'">'+money(s.price)+" "+(c>=0?"▲":"▼")+Math.abs(c).toFixed(1)+'%</span></span>';}).join("");
+  const ab=(k,label,extra)=>'<button class="ab'+(R.charges[k]>0?"":" empty")+(extra||"")+'" data-act="ab" data-k="'+k+'">'+ICON[k]+label+'<span class="n">'+R.charges[k]+'</span></button>';
+  const last1=R.round>=R.maxRounds;
+  let body="";
+  if(tab==="market") body=marketHTML(flash);
+  else if(tab==="portfolio") body=portfolioHTML();
+  else body='<div class="gut">'+specHTML()+'<div class="lbl sec-title" style="margin-top:18px">Confirmed news</div>'+R.news.map(n=>'<div class="newsitem"><div class="meta"><span class="lbl">RD '+n.r+'</span><span class="kind k-'+n.k+'">'+KIND[n.k]+'</span></div><h4>'+n.h+'</h4><p>'+n.b+'</p></div>').join("")+'</div>';
+  app.innerHTML=
+   '<div class="hud gut"><div class="hud-top"><button class="icon-btn" data-act="menu" aria-label="Run menu">'+ICON.menu+'</button><div class="round mono">'+(R.daily?'<span style="color:var(--news)">DAILY</span> · ':'')+'ROUND <b>'+R.round+'</b>/'+R.maxRounds+'</div><button class="icon-btn" data-act="sound" aria-label="Toggle sound">'+sndIcon()+'</button><span class="chip">'+CH[R.char].name+'</span></div>'+
+   '<div class="nw-row"><div><div class="lbl">Net worth</div><div class="nw" id="nwVal">'+money(v)+'</div></div><div class="nwdelta"><div class="'+(pl>=0?"up":"down")+'">'+(pl>=0?"+":"")+money(pl)+" ("+pct(plp)+')</div><div class="muted" style="font-size:12px">last rd <span class="'+(rd>=0?"up":"down")+'">'+(rd>=0?"+":"")+money(rd)+'</span></div></div></div>'+
+   '<div class="hud-row"><span>Cash <b>'+money(R.cash)+'</b></span><span>Long <b>'+money(longVal())+'</b></span><span>Short <b>'+money(shortVal())+'</b></span></div>'+
+   (R.previewed?'<div class="tipbanner"><b>INSIDER TIP · next round:</b> '+evText(EV[R.queued.id].h,R.queued.target)+'</div>':"")+
+   (R.shieldOn?'<div class="shieldbanner">Crash Insurance is armed. Any losses next round get refunded.</div>':"")+
+   rivalLineHTML()+
+   '<div class="roundbar"><i style="width:'+((R.round-1)/R.maxRounds*100)+'%"></i></div></div>'+
+   '<div class="tape" aria-hidden="true"><div class="tape-inner">'+tapeItems+tapeItems+'</div></div>'+
+   '<div class="abilities gut">'+ab("tip","Tip")+ab("shield","Insure",R.shieldOn?" active":"")+ab("rewind","Rewind")+ab("pump","Pump")+'</div>'+
+   '<div class="tabs gut">'+["market","portfolio","news"].map(t=>'<button class="tab'+(tab===t?" on":"")+'" data-act="tab" data-tab="'+t+'">'+t+(t==="news"&&R.specSeen!==R.round?'<span class="dot"></span>':"")+'</button>').join("")+'</div>'+
+   (tab==="market"?filtersHTML():"")+
+   '<div class="scroll" id="runScroll">'+body+'</div>'+
+   '<div class="bottombar gut"><button class="next'+(last1?" final":"")+'" data-act="next">'+(last1?"FINAL BELL":"NEXT ROUND")+' <small>'+(last1?"cash out":"→ "+(R.round+1))+'</small></button></div>';
+  const el=document.getElementById("nwVal");
+  if(lastNW!=null&&Math.abs(lastNW-v)>.005) countUp(el,lastNW,v);
+  lastNW=v; lastTick=R.tick;
+}
+function portfolioHTML(){
+  const held=Object.keys(R.pos);
+  let unreal=0; held.forEach(t=>{const p=R.pos[t],s=S(t); unreal+=p.q>0?p.q*s.price-p.q*p.avg:p.avg*(-p.q)-(-p.q)*s.price;});
+  let h='<div class="gut"><div class="pf-sum"><div class="stat"><span class="lbl">Cash</span><b>'+money(R.cash)+'</b></div><div class="stat"><span class="lbl">Started with</span><b>'+money(R.startNW)+'</b></div>'+
+   '<div class="stat"><span class="lbl">Realized P/L</span><b class="'+(R.realized>=0?"up":"down")+'">'+money(R.realized)+'</b></div><div class="stat"><span class="lbl">Unrealized P/L</span><b class="'+(unreal>=0?"up":"down")+'">'+money(unreal)+'</b></div>'+
+   '<div class="stat"><span class="lbl">Short power left</span><b>'+money(Math.max(0,nw()*R.shortLimit-shortVal()))+'</b></div><div class="stat"><span class="lbl">Fees</span><b>'+(feeL()*100).toFixed(2)+'% / '+(feeS()*100).toFixed(2)+'%</b></div></div>'+
+   '<div class="lbl sec-title">Net worth by round</div><div class="chartbox">'+chartSVG(R.nwHist,340,130,{labels:1,ref:R.startNW,cmp:R.rv?R.rv.hist:null,cmpColor:R.rv?RV[R.rv.id].color:null})+'</div>'+(R.rv?'<div class="hint" style="text-align:left">Solid line: you · dashed: '+RV[R.rv.id].name+'</div>':'')+'<div class="lbl sec-title">Positions</div>';
+  const ex=activeSectors().map(k=>[k,sectorStats(k).ex]).filter(x=>Math.abs(x[1])>.005);
+  if(ex.length){const mx=Math.max(...ex.map(x=>Math.abs(x[1])));
+    h+='<div class="lbl sec-title">Exposure by sector</div><div class="expo">'+ex.map(([k,v])=>'<div class="expo-row"><span><span class="sdot" style="background:'+SECTORS[k].hue+'"></span> '+SECTORS[k].short+'</span><div class="expo-bar"><i style="left:0;width:'+(Math.abs(v)/mx*100).toFixed(1)+'%;background:'+(v>=0?"var(--up)":"var(--down)")+'"></i></div><span class="mono '+(v>=0?"up":"down")+'" style="text-align:right">'+money(v)+'</span></div>').join("")+'</div><div class="lbl sec-title">Positions</div>';}
+  if(!held.length) h+='<div class="empty-note">No positions yet. Open the Market tab and tap any stock to buy or short it.</div>';
+  else h+='<div class="rows">'+held.map(t=>rowHTML(S(t),false)).join("")+'</div>';
+  return h+'<div style="height:16px"></div></div>';
+}
+
+/* ---------- STOCK SHEET ---------- */
+function openStock(t){const q=posQ(t);DS={t,side:q<0?"cover":"buy",qty:1};sheet="stock";renderSheet();}
+function volLabel(v){return v<.04?"Snoozy":v<.08?"Mild":v<.12?"Spicy":v<.18?"Wild":"Unhinged";}
+function stockSheetHTML(){
+  const s=S(DS.t),c=CO[s.t],q=posQ(s.t),p=R.pos[s.t];
+  if(s.dl) return '<div class="grab"></div><div class="sh-head"><div><div class="t">'+s.t+'</div><div class="n">'+c.name+'</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div><p class="desc">Delisted. Relists in '+s.dl+' rounds.</p>';
+  const prev=s.hist.length>1?s.hist[s.hist.length-2]:s.price,ch=(s.price-prev)/prev*100;
+  const trend=s.mom.reduce((a,m)=>a+m.v,0);
+  const sides=["buy","sell","short","cover"];
+  const posTxt=p?(q>0?'<span>Long <b>'+q+'</b> @ <b>'+money(p.avg)+'</b></span><span>Value <b>'+money(q*s.price)+'</b></span><span>P/L <b class="'+(s.price*q-p.avg*q>=0?"up":"down")+'">'+money(s.price*q-p.avg*q)+'</b></span>'
+     :'<span>Short <b>'+(-q)+'</b> @ <b>'+money(p.avg)+'</b></span><span>Owed <b>'+money(-q*s.price)+'</b></span><span>P/L <b class="'+(p.avg*-q-s.price*-q>=0?"up":"down")+'">'+money(p.avg*-q-s.price*-q)+'</b></span>'):'<span class="muted">No position. Buy if you think it goes up, short if you think it crashes.</span>';
+  return '<div class="grab"></div><div class="sh-head"><div><div class="t">'+s.t+'</div><div class="n">'+c.name+'</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div>'+
+   '<div class="chip" style="display:inline-flex;gap:6px;align-items:center;margin-top:10px"><span class="sdot" style="background:'+SECTORS[c.sector].hue+'"></span>'+SECTORS[c.sector].name+(c.tags.length?" · "+c.tags.join(", "):"")+'</div>'+
+   '<div class="bigprice"><b>'+money(s.price)+'</b><span class="mono '+(ch>=0?"up":"down")+'">'+pct(ch)+'</span></div>'+
+   '<div class="chartbox">'+chartSVG(s.hist,340,140,{labels:1,ref:p?p.avg:null})+'</div>'+
+   '<div class="facts"><div class="stat"><span class="lbl">Volatility</span><b>'+volLabel(c.vol*R.volMul*R.vol2)+'</b></div><div class="stat"><span class="lbl">Market β</span><b>'+c.beta.toFixed(1)+'×</b></div><div class="stat"><span class="lbl">Trend</span><b class="'+(trend>0?"up":trend<0?"down":"")+'">'+(trend>0?"↗ +"+(trend*100).toFixed(0)+"%":trend<0?"↘ "+(trend*100).toFixed(0)+"%":"—")+'</b></div></div>'+
+   '<p class="desc">'+c.desc+'</p><div class="posline">'+posTxt+'</div>'+
+   '<div class="seg">'+sides.map(sd=>'<button class="'+sd+(DS.side===sd?" on":"")+'" data-act="side" data-side="'+sd+'" '+(maxFor(sd,s.t)<=0?"disabled":"")+'>'+sd.toUpperCase()+'</button>').join("")+'</div>'+
+   '<div class="qty"><button data-act="qinc" data-d="-1" aria-label="Less">−</button><input id="qtyIn" type="number" inputmode="numeric" min="1" value="'+DS.qty+'" aria-label="Quantity"><button data-act="qinc" data-d="1" aria-label="More">+</button></div>'+
+   '<div class="qchips">'+[["1",1],["10",10],["25%",.25],["50%",.5],["MAX",1.0001]].map(([l,v])=>'<button data-act="qset" data-v="'+v+'">'+l+'</button>').join("")+'</div>'+
+   '<button class="confirm" id="confirmBtn" data-act="trade"></button><div class="hint" id="tradeHint"></div>';
+}
+function updateConfirm(){
+  const b=document.getElementById("confirmBtn"),h=document.getElementById("tradeHint"); if(!b||!DS) return;
+  const s=S(DS.t), mx=maxFor(DS.side,DS.t), f=(DS.side==="buy"||DS.side==="sell")?feeL():feeS();
+  const gross=DS.qty*s.price, net=DS.side==="buy"||DS.side==="cover"?gross*(1+f):gross*(1-f);
+  b.className="confirm "+DS.side; b.disabled=mx<=0||DS.qty<1||DS.qty>mx;
+  b.textContent=mx<=0?cantReason(DS.side,DS.t):DS.side.toUpperCase()+" "+DS.qty+" "+DS.t+" · "+money(net);
+  h.textContent=mx>0?("Max "+mx+" · fee "+(f*100).toFixed(2)+"%"+(DS.side==="short"?" · shorts profit when the price falls":"")+(DS.qty>mx?" · too many":"")):"";
+}
+function pumpSheetHTML(){
+  return '<div class="grab"></div><div class="sh-head"><div><div class="t">Manipulate</div><div class="n">'+R.charges.pump+' charge'+(R.charges.pump===1?"":"s")+' · each use raises SEC heat</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div>'+
+  '<p class="desc">Move a stock 25% right now plus a 2-round trend. Each round with heat carries a chance of a 20% cash fine.</p>'+
+  filtersHTML().replace('class="filters gut"','class="filters"')+
+  filteredStocks().filter(s=>!s.dl).map(s=>'<div class="pumprow"><div class="tk"><span class="tkr">'+s.t+' <span class="muted mono" style="font-weight:500">'+money(s.price)+'</span></span><span class="nm">'+CO[s.t].name+'</span></div><button class="pu" data-act="pumpdo" data-t="'+s.t+'" data-d="1">PUMP ↑</button><button class="ta" data-act="pumpdo" data-t="'+s.t+'" data-d="-1">TANK ↓</button></div>').join("");
+}
+function menuSheetHTML(){
+  return '<div class="grab"></div><div class="sh-head"><div><div class="t">Run menu</div><div class="n">Round '+R.round+' of '+R.maxRounds+' · progress saves automatically</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div><div class="menu" style="margin-top:14px">'+
+   '<button class="btn btn-ghost" data-act="tohome">Save and go to menu</button>'+
+   (confirmQuit?'<p class="desc">Retire now? You keep half the XP this run would earn.</p><button class="btn btn-danger" data-act="quityes">Retire and cash out</button>':'<button class="btn btn-ghost" data-act="quit">Retire early</button>')+'</div>';
+}
+function tipSheetHTML(){
+  const e=EV[R.queued.id];
+  return '<div class="grab"></div><div class="sh-head"><div><div class="t">Insider tip</div><div class="n">Your guy at the diner says next round brings:</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div>'+
+   '<p style="font-family:var(--display);font-size:22px;line-height:1.15;margin:16px 0 8px">'+evText(e.h,R.queued.target)+'</p><span class="kind k-'+e.k+'">'+KIND[e.k]+'</span>'+
+   '<p class="desc">Position yourself now. It hits the moment you press Next Round.</p><button class="btn btn-primary" style="width:100%" data-act="close">Got it</button>';
+}
+function rivalSheetHTML(){
+  const r=RV[R.rv.id], v=rivalNW(), rp=(v-R.startNW)/R.startNW*100;
+  const held=Object.keys(R.rv.pos).map(t=>[t,R.rv.pos[t]*S(t).price]).sort((a,b)=>b[1]-a[1]);
+  const style={momentum:"Buys whatever went up last round",safe:"Keeps 40% in cash and buys the calmest stocks",yolo:"Puts everything into one or two of the wildest stocks",contrarian:"Buys whatever fell the most",insider:"Often seems to know the news before it breaks"}[r.style];
+  return '<div class="grab"></div><div class="sh-head">'+rivalFace(r.id)+'<div><div class="t" style="font-size:22px">'+r.name+'</div><div class="n">Your rival this run</div></div><button class="x" data-act="close" aria-label="Close">✕</button></div>'+
+   '<p class="desc">'+r.bio+'</p><div class="facts"><div class="stat"><span class="lbl">Net worth</span><b>'+money(v)+'</b></div><div class="stat"><span class="lbl">Return</span><b class="'+(rp>=0?"up":"down")+'">'+pct(rp)+'</b></div><div class="stat"><span class="lbl">Cash</span><b>'+money(R.rv.cash)+'</b></div></div>'+
+   '<div class="posline"><span><b>Strategy:</b> '+style+'</span></div>'+
+   '<div class="lbl sec-title">Current holdings</div>'+(held.length?held.map(([t,val])=>'<div class="pumprow" style="grid-template-columns:minmax(0,1fr) auto"><div class="tk"><span class="tkr">'+t+'</span><span class="nm">'+CO[t].name+'</span></div><b class="mono">'+money(val)+'</b></div>').join(""):'<div class="empty-note">All cash right now. Holdings update when the round ends.</div>')+
+   '<div class="lbl sec-title">You vs '+r.name+'</div><div class="chartbox">'+chartSVG(R.nwHist,340,120,{labels:1,ref:R.startNW,cmp:R.rv.hist,cmpColor:r.color})+'</div><p class="hint">Beat your rival by the final bell for +25 XP.</p>';
+}
+function renderSheet(){
+  let o=document.getElementById("sheetO"); if(!sheet){o&&o.remove();return;}
+  const html=sheet==="stock"?stockSheetHTML():sheet==="pump"?pumpSheetHTML():sheet==="menu"?menuSheetHTML():sheet==="rival"?rivalSheetHTML():tipSheetHTML();
+  if(!o){o=document.createElement("div");o.id="sheetO";o.className="overlay";o.addEventListener("click",e=>{if(e.target===o)closeSheet();});document.body.appendChild(o);o.innerHTML='<div class="sheet gut"></div>';}
+  o.firstChild.innerHTML=html;
+  if(sheet==="stock"){updateConfirm();const inp=document.getElementById("qtyIn");inp&&inp.addEventListener("input",()=>{DS.qty=Math.max(0,Math.floor(+inp.value||0));updateConfirm();});}
+}
+function closeSheet(){sheet=null;DS=null;confirmQuit=false;renderSheet();}
+
+/* ---------- EVENT CARD ---------- */
+function renderCard(){
+  let o=document.getElementById("cardO"); if(!CARD){o&&o.remove();return;}
+  const c=CARD, d=c.after-c.before, dp=c.before>0?d/c.before*100:0;
+  const label=c.ev.k==="legend"?"LEGENDARY EVENT":c.ev.k==="rumor"?"RUMOR MILL":c.ev.k==="quiet"?"MARKET UPDATE":"BREAKING NEWS";
+  const canRewind=c.end==="bankrupt"&&R.charges.rewind>0&&R.snap;
+  if(!c.line) c.line=anchorLine(c);
+  const rdef=c.rv&&R.rv?RV[R.rv.id]:null, rd=c.rv?c.rv.after-c.rv.before:0;
+  const rvbox=rdef?'<div class="rvbox">'+rivalFace(rdef.id)+'<div style="flex:1;min-width:0"><b>'+rdef.name+'</b> <span class="mono '+(rd>=0?"up":"down")+'">'+(rd>=0?"+":"")+money(rd)+'</span> · '+money(c.rv.after)+(c.rv.msg?'<br><q>'+c.rv.msg+'</q>':'')+'</div></div>':'';
+  const html='<div class="evcard '+c.ev.k+'" role="dialog" aria-label="Breaking news">'+
+    '<div class="anchor">'+anchorSVG(anchorMood(c.ev.k,c.before>0?d/c.before:0),56)+'<div class="bubble"><span class="who">'+ANCHOR.name+' · '+ANCHOR.show+'</span><span id="anchorText"></span></div></div>'+
+    '<div class="breaking"><span class="dot"></span>'+label+' · RD '+(R.round-1)+'</div>'+
+    '<h2>'+c.head+'</h2><p class="body">'+c.body+'</p>'+
+    (c.chips.length?'<div class="fx">'+c.chips.map(x=>'<span class="'+x.c+'">'+x.l+'</span>').join("")+'</div>':"")+
+    (c.secret?'<div class="secret">'+c.secret+'</div>':"")+
+    (c.extras.length?'<div class="extras">'+c.extras.map(x=>'<div>• '+x+'</div>').join("")+'</div>':"")+
+    rvbox+'<div class="resultline"><span class="lbl">Your net worth</span><span style="text-align:right"><b class="'+(d>=0?"up":"down")+'">'+money(c.after)+'</b><br><span class="mono '+(d>=0?"up":"down")+'" style="font-size:13px">'+(d>=0?"+":"")+money(d)+' ('+pct(dp)+')</span></span></div>'+
+    '<div class="cardbtns">'+(c.end?(canRewind?'<button class="btn btn-primary" data-act="cardrewind">Rewind time ('+R.charges.rewind+' left)</button>':"")+'<button class="btn '+(c.end==="bankrupt"?"btn-danger":"btn-primary")+'" data-act="results">'+(c.end==="bankrupt"?"You're bankrupt. See the damage":"Final bell. See results")+'</button>'
+      :'<button class="btn btn-primary" data-act="cardok">Back to trading</button>')+'</div></div>';
+  if(!o){o=document.createElement("div");o.id="cardO";o.className="overlay center";document.body.appendChild(o);}
+  o.innerHTML=html;
+  const at=document.getElementById("anchorText"); if(at) typeInto(at,c.line);
+}
+
+/* ---------- RECAP ---------- */
+function shareText(r){return "Market Mayhem Daily, "+prettyDay(r.daily.key)+": "+pct(r.ret)+" as "+CH[r.char].name+(r.rival?(r.rival.beat?". Beat ":". Lost to ")+RV[r.rival.id].name:"")+". Can you beat it?";}
+function renderRecap(){
+  const r=RECAP; const verdict=r.reason==="bankrupt"?["BANKRUPT","down"]:r.ret>=300?["MARKET GOD","up"]:r.ret>=100?["RETIRED RICH","up"]:r.ret>=0?["SURVIVED, BARELY","up"]:["LOST IT ALL (MOSTLY)","down"];
+  if(r.reason==="quit") verdict[0]="RETIRED EARLY";
+  const need=xpNeed(meta.level);
+  app.innerHTML='<div class="scroll"><div class="recap gut"><span class="lbl">'+CH[r.char].name+' · '+r.rounds+' of '+r.max+' rounds</span>'+
+   '<h1 class="verdict '+verdict[1]+'">'+verdict[0]+'</h1><div><div class="lbl">Final net worth</div><div class="nw">'+money(r.final)+'</div><div class="bigret '+(r.ret>=0?"up":"down")+'">'+pct(r.ret)+' from '+money(r.start)+'</div></div>'+
+   '<div class="chartbox">'+chartSVG(r.hist,340,130,{labels:1,ref:r.start,cmp:r.rival?r.rival.hist:null,cmpColor:r.rival?RV[r.rival.id].color:null})+'</div>'+
+   (r.rival?'<div class="rvbox">'+rivalFace(r.rival.id)+'<div style="flex:1"><b>'+(r.rival.beat?"You beat ":"You lost to ")+RV[r.rival.id].name+'</b><br><span class="mono">'+money(r.final)+' vs '+money(r.rival.final)+'</span>'+(r.rival.beat&&r.reason!=="quit"?' <span class="up">+25 XP</span>':'')+'<br><q>'+(r.rival.quote||(r.rival.quote=pick(r.rival.beat?RV[r.rival.id].behind:RV[r.rival.id].ahead)))+'</q></div></div>':'')+
+   '<div class="anchor" style="margin:0">'+anchorSVG(r.reason==="bankrupt"||r.ret<0?"sad":r.ret>100?"shock":"happy",48)+'<div class="bubble"><span class="who">'+ANCHOR.name+"'s final word</span>"+(r.reason==="bankrupt"?"And that's a bankruptcy, folks. Somebody hide the credit cards.":r.ret>100?"Incredible run, folks. I'm updating my resume to work for this player.":r.ret>=0?"A profit is a profit. That's what I tell my landlord.":"Down, but not out. Well, mostly out.")+'</div></div>'+
+   (r.daily?'<div class="dailycard"><h3>Daily Challenge<span class="lbl">'+prettyDay(r.daily.key)+'</span></h3><p style="margin:0">'+(r.daily.newBest?'<b class="up">New best today!</b> ':'')+"Today's best: "+'<b class="mono '+(r.daily.best>=0?"up":"down")+'">'+pct(r.daily.best)+'</b>'+(r.daily.first?' · <span class="clout">+40 daily Clout</span>':'')+'</p>'+
+     '<div class="sharebox" id="shareText">'+shareText(r)+'</div><button class="btn btn-ghost" data-act="share">Copy result</button></div>':'')+
+   '<div class="rgrid"><div class="stat"><span class="lbl">Peak</span><b>'+money(r.peak)+'</b></div><div class="stat"><span class="lbl">Trades</span><b>'+r.trades+'</b></div>'+
+   '<div class="stat"><span class="lbl">Best trade</span><b class="up">'+(r.best&&r.best.pnl>0?r.best.t+" "+money(r.best.pnl):"—")+'</b></div><div class="stat"><span class="lbl">Worst trade</span><b class="down">'+(r.worst&&r.worst.pnl<0?r.worst.t+" "+money(r.worst.pnl):"—")+'</b></div></div>'+
+   (r.big?'<div class="card"><span class="lbl">Defining moment</span><p style="color:var(--fg);font-weight:600">'+r.big.h+'</p><span class="mono '+(r.big.d>=0?"up":"down")+'">'+(r.big.d>=0?"+":"")+money(r.big.d)+' to your net worth</span></div>':"")+
+   '<div class="rewards"><div class="lvlrow"><span>+'+r.xp+' XP</span><span class="clout">+'+r.clout+' CLOUT</span></div>'+
+   (r.newLvl>r.oldLvl?'<div class="lvlup">LEVEL UP! → '+r.newLvl+'</div>':"")+
+   '<div class="bar"><i style="width:'+Math.round(meta.xp/need*100)+'%"></i></div><span class="lbl">Level '+meta.level+' · '+meta.xp+' / '+need+' XP</span>'+
+   r.unlocks.map(u=>'<div class="unlock">★ '+u+'</div>').join("")+'</div>'+
+   (r.daily?'<button class="btn btn-primary" data-act="daily">Retry daily challenge</button>':'<button class="btn btn-primary" data-act="again">Play again</button>')+'<div class="menu2"><button class="btn btn-ghost" data-act="go" data-s="upgrades">Upgrades</button><button class="btn btn-ghost" data-act="go" data-s="home">Menu</button></div>'+
+   '</div></div>';
+}
+
+function render(){
+  if(screen==="home") renderHome(); else if(screen==="chars") renderChars(); else if(screen==="upgrades") renderUpgrades();
+  else if(screen==="run"&&R) renderRun(); else if(screen==="recap"&&RECAP) renderRecap(); else {screen="home";renderHome();}
+}
+
+/* ---------- INPUT ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
+  const a=b.dataset.act;
+  SFX.init(); if(!["trade","next","buyup","pumpdo","sound","ab"].includes(a)) SFX.play("tap");
+  switch(a){
+    case "go": screen=b.dataset.s; confirmReset=false; render(); break;
+    case "newrun": screen="chars"; render(); break;
+    case "daily": {const k=todayKey(), saved=store.get("mm_run");
+      if(saved&&!saved.over&&saved.daily===k){R=saved;} else newRun(null,{daily:k});
+      screen="run"; tab="market"; lastNW=null; render(); SFX.play("news"); toast("Daily challenge: "+CH[R.char].name+" vs "+RV[R.rv.id].name+"."); break;}
+    case "sound": meta.sound=meta.sound===false; saveMeta(); if(meta.sound!==false){SFX.init();SFX.play("gain");} render(); if(sheet) renderSheet(); break;
+    case "rival": sheet="rival"; renderSheet(); break;
+    case "share": {const txt=shareText(RECAP); const done=()=>toast("Copied. Paste it anywhere.");
+      const fallback=()=>{const el=document.getElementById("shareText"); if(el){const rg=document.createRange(); rg.selectNodeContents(el); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(rg);} toast("Couldn't copy automatically. The text is selected, so copy it from there.");};
+      try{navigator.clipboard.writeText(txt).then(done,fallback);}catch(err){fallback();} break;}
+    case "continue": R=store.get("mm_run"); if(R){ if(!R.rv){initRival(pick(RIVALS).id);} if(!R.daily) R.daily=null;screen="run";tab="market";lastNW=null;render(); if(R.pendingEnd){CARD={ev:EV.quiet,head:"Where were we?",body:"Your run ended last time you were here.",chips:[],extras:[],before:nw(),after:nw(),end:R.pendingEnd};renderCard();}} break;
+    case "again": newRun(meta.char); screen="run"; tab="market"; lastNW=null; render(); break;
+    case "pickchar": {const c=CH[b.dataset.id]; if(meta.level<c.lvl){toast("Reach level "+c.lvl+" to unlock "+c.name+".");break;} newRun(c.id); screen="run"; tab="market"; lastNW=null; render(); break;}
+    case "buyup": {const u=UPGRADES.find(x=>x.id===b.dataset.id),l=ulv(u.id),cost=u.cost(l); if(meta.clout>=cost&&l<u.max&&meta.level>=u.lvl){SFX.play("levelup");meta.clout-=cost;meta.upgrades[u.id]=l+1;saveMeta();buzz(20);toast(u.name+" upgraded to "+(l+1));const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top,true);render();} break;}
+    case "reset": confirmReset=true; render(); break;
+    case "resetno": confirmReset=false; render(); break;
+    case "resetyes": meta=deep(META_DEFAULT); saveMeta(); store.del("mm_run"); R=null; confirmReset=false; toast("Progress erased."); render(); break;
+    case "tab": tab=b.dataset.tab; if(tab==="news"&&R){R.specSeen=R.round;saveRun();} render(); break;
+    case "filt": {mfilt=b.dataset.f; const keep=document.querySelector(".filters")?.scrollLeft||0; lastTick=R.tick; render(); if(sheet==="pump") renderSheet();
+      document.querySelectorAll(".filters").forEach(f=>f.scrollLeft=keep); const sc=document.getElementById("runScroll"); if(sc) sc.scrollTop=0; break;}
+    case "stock": openStock(b.dataset.t); break;
+    case "close": closeSheet(); break;
+    case "side": DS.side=b.dataset.side; DS.qty=Math.max(1,Math.min(DS.qty,maxFor(DS.side,DS.t))||1); renderSheet(); break;
+    case "qinc": DS.qty=Math.max(1,DS.qty+(+b.dataset.d)); document.getElementById("qtyIn").value=DS.qty; updateConfirm(); break;
+    case "qset": {const v=+b.dataset.v,mx=maxFor(DS.side,DS.t); DS.qty=v>=1&&v<=10&&v!==1.0001?Math.floor(v):Math.max(1,Math.floor(mx*Math.min(1,v))); document.getElementById("qtyIn").value=DS.qty; updateConfirm(); break;}
+    case "trade": {const side=DS.side,t=DS.t,q=DS.qty; const err=trade(side,t,q); if(err){toast(err);buzz(60);SFX.play("error");break;}
+      SFX.play(side);
+      const r=b.getBoundingClientRect(); burst(r.left+r.width/2,r.top,side==="buy"||side==="cover"); buzz(15);
+      toast({buy:"Bought",sell:"Sold",short:"Shorted",cover:"Covered"}[side]+" "+q+" "+t);
+      if(!maxFor(side,t)){const alt={buy:"sell",sell:"buy",short:"cover",cover:"buy"}[side]; if(maxFor(alt,t)>0) DS.side=alt;}
+      DS.qty=Math.max(1,Math.min(DS.qty,maxFor(DS.side,t))||1);
+      lastTick=R.tick; render(); renderSheet(); break;}
+    case "ab": abilityTap(b.dataset.k); break;
+    case "pumpdo": SFX.play(+b.dataset.d>0?"gain":"short"); usePump(b.dataset.t,+b.dataset.d); closeSheet(); toast((+b.dataset.d>0?"Pumped ":"Tanked ")+b.dataset.t+". SEC heat rising."); buzz(30); lastTick=-1; render(); break;
+    case "menu": sheet="menu"; confirmQuit=false; renderSheet(); break;
+    case "quit": confirmQuit=true; renderSheet(); break;
+    case "quityes": closeSheet(); finishRun("quit"); screen="recap"; render(); break;
+    case "tohome": closeSheet(); screen="home"; render(); break;
+    case "next": {if(!R) break; const res=advance(); if(!res) break; CARD=res; render(); renderCard();
+      const dp=(res.after-res.before)/Math.max(1,res.before);
+      if(res.end==="bankrupt") SFX.play("bankrupt"); else if(res.ev.k==="legend") SFX.play("legend"); else if(dp<-.12) SFX.play("crash"); else if(dp>.12) SFX.play("gain"); else SFX.play("news");
+      if(res.rv&&res.rv.swap) setTimeout(()=>SFX.play("rival"),900);
+      if(dp<-.12||res.end==="bankrupt"){shake();buzz([80,40,80]);} else if(dp>.12||res.ev.k==="legend"){burst(innerWidth/2,innerHeight/2,true);buzz(30);}
+      document.getElementById("runScroll")&&(document.getElementById("runScroll").scrollTop=0); break;}
+    case "cardok": CARD=null; renderCard(); break;
+    case "cardrewind": if(useRewind()){CARD=null;renderCard();lastNW=null;render();toast("Time rewound to round "+R.round+".");} break;
+    case "results": CARD=null; renderCard(); finishRun(R.pendingEnd); screen="recap"; render(); if(RECAP.newLvl>RECAP.oldLvl) setTimeout(()=>SFX.play("levelup"),300); break;
+  }
+});
+function abilityTap(k){
+  const n=R.charges[k];
+  const names={tip:"Insider Tip",shield:"Crash Insurance",rewind:"Time Machine",pump:"Market Manipulation"};
+  if(k==="shield"&&R.shieldOn){toast("Crash Insurance is already armed for this round.");return;}
+  if(n<=0){toast(ulv(k)>0||k==="tip"||k==="shield"?"No "+names[k]+" charges left this run.":"Unlock "+names[k]+" in Upgrades.");return;}
+  SFX.play(n>0?"power":"error");
+  if(k==="tip"){ if(R.previewed){toast("You already know what's coming: check the banner.");return;} R.charges.tip--; R.previewed=true; saveRun(); render(); sheet="tip"; renderSheet(); }
+  if(k==="shield"){ R.charges.shield--; R.shieldOn=true; saveRun(); toast("Insured. Any losses next round get refunded."); buzz(20); render(); }
+  if(k==="rewind"){ if(!R.snap){toast("Nothing to rewind yet. Play a round first.");return;} if(useRewind()){lastNW=null;render();toast("Rewound to round "+R.round+". The same news is coming.");} }
+  if(k==="pump"){ sheet="pump"; renderSheet(); }
+}
+
+/* hot-reload support for open viewers */
+try{window.claude?.hot?.snapshot?.(()=>({screen,tab}));}catch(e){}
+function start(d){ if(d&&d.screen==="run"&&R){screen="run";tab=d.tab||"market";} render(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
+</body></html>

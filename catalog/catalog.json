@@ -1,17 +1,366 @@
 {
   "format": 1,
+  "revision": 2,
   "items": [
+    {
+      "id": "rickballs",
+      "category": "browser",
+      "title": "Rickballs",
+      "tagline": "Break the ring before it closes in.",
+      "about": "Your ball chips away at the ring with every bounce. Break it before it closes in, because the next one is tougher. Spend coins on upgrades as you go, and come back each day for a new challenge.",
+      "facts": [
+        [
+          "Upgrades",
+          "Power, abilities and utility"
+        ],
+        [
+          "Daily",
+          "New rules every day"
+        ],
+        [
+          "Scores",
+          "Online leaderboard"
+        ],
+        [
+          "On Android",
+          "Download it from its GitHub page"
+        ]
+      ],
+      "hero": "images/rickballs-hero.jpg",
+      "screenshots": [
+        "images/rickballs-1.jpg",
+        "images/rickballs-2.jpg"
+      ],
+      "repo": "hawnji/Rickballs",
+      "portrait": true,
+      "url": "https://hawnji.github.io/MGLP/games/rickballs.html"
+    },
+    {
+      "id": "deorbit-dart",
+      "category": "browser",
+      "title": "Deorbit Dart",
+      "tagline": "Drop a giant dart from orbit onto a dartboard on Earth.",
+      "about": "Release a nine-metre tungsten dart from a satellite and steer it 120 km down onto a dartboard. Steering barely works in space and bites hard in thick air. Wind, storms, jamming and missiles get in the way.",
+      "facts": [
+        [
+          "Drops",
+          "12"
+        ],
+        [
+          "Upgrades",
+          "Six, bought in the hangar"
+        ],
+        [
+          "Controls",
+          "Mouse, or WASD and space"
+        ]
+      ],
+      "hero": "images/deorbit-dart-hero.jpg",
+      "screenshots": [
+        "images/deorbit-dart-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/deorbit-dart.html",
+      "portrait": true
+    },
+    {
+      "id": "peak-drop",
+      "category": "browser",
+      "title": "Peak Drop",
+      "tagline": "Plinko with hazards guarding the middle.",
+      "about": "Balls fall from a moving dropper through a pin board into 13 bins that pay 25 times in the middle and nothing at the edges. Hit the target score with 100 balls to climb. Every other stage adds a hazard.",
+      "facts": [
+        [
+          "Balls",
+          "100 a stage"
+        ],
+        [
+          "Extra",
+          "Daily challenge"
+        ],
+        [
+          "Controls",
+          "Click, or hold the space bar"
+        ]
+      ],
+      "hero": "images/peak-drop-hero.jpg",
+      "screenshots": [
+        "images/peak-drop-1.jpg"
+      ],
+      "repo": "hawnji/PeakDrop",
+      "url": "https://hawnji.github.io/MGLP/games/peak-drop.html",
+      "portrait": true
+    },
+    {
+      "id": "pull-rush",
+      "category": "browser",
+      "title": "Pull Rush",
+      "tagline": "Rip packs, chase hits, flip them for profit.",
+      "about": "Run a card shop. Buy boxes of made-up sports and trading cards, rip the packs, chase numbered cards and sell them on a market that keeps moving.",
+      "facts": [
+        [
+          "Cards",
+          "Sports, Monstara TCG and vintage"
+        ],
+        [
+          "Money",
+          "Pretend coins only"
+        ],
+        [
+          "Status",
+          "Prototype"
+        ]
+      ],
+      "hero": "images/pull-rush-hero.jpg",
+      "screenshots": [
+        "images/pull-rush-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/pull-rush.html",
+      "portrait": true
+    },
+    {
+      "id": "cosmic-chaos",
+      "category": "browser",
+      "title": "Cosmic Chaos Inc.",
+      "tagline": "From one asteroid to a multiverse empire.",
+      "about": "Mine an asteroid by hand, then buy drones, settle planets, meet alien civilizations and survive anomalies. When the universe is full, set off a Big Bang and start over stronger.",
+      "facts": [
+        [
+          "Genre",
+          "Idle empire"
+        ],
+        [
+          "Civilizations",
+          "9 to meet"
+        ],
+        [
+          "Saves",
+          "On this computer"
+        ]
+      ],
+      "hero": "images/cosmic-chaos-hero.jpg",
+      "screenshots": [
+        "images/cosmic-chaos-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/cosmic-chaos.html",
+      "portrait": true
+    },
+    {
+      "id": "dungeon-corporation",
+      "category": "browser",
+      "title": "Dungeon Corporation",
+      "tagline": "Run a dungeon like a business.",
+      "about": "Hire monsters, build rooms, set traps and hold off waves of heroes who want your gold. They learn from what kills them, so keep changing your defenses.",
+      "facts": [
+        [
+          "Genre",
+          "Idle management"
+        ],
+        [
+          "Crew",
+          "Goblins, skeletons and more"
+        ],
+        [
+          "Long run",
+          "Rebirth from wave 25"
+        ]
+      ],
+      "hero": "images/dungeon-corporation-hero.jpg",
+      "screenshots": [
+        "images/dungeon-corporation-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/dungeon-corporation.html",
+      "portrait": true
+    },
+    {
+      "id": "market-mayhem",
+      "category": "browser",
+      "title": "Market Mayhem",
+      "tagline": "The economy is fake. So are the gains.",
+      "about": "Trade ridiculous made-up companies through rumors, crashes and chaos events, against a rival trader. Bank clout after each run for permanent upgrades.",
+      "facts": [
+        [
+          "A run",
+          "20 rounds"
+        ],
+        [
+          "Extra",
+          "Daily challenge"
+        ],
+        [
+          "Money",
+          "All pretend"
+        ]
+      ],
+      "hero": "images/market-mayhem-hero.jpg",
+      "screenshots": [
+        "images/market-mayhem-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/market-mayhem.html",
+      "portrait": true
+    },
+    {
+      "id": "mega-push",
+      "category": "browser",
+      "title": "Mega Push",
+      "tagline": "A coin pusher with real weight.",
+      "about": "Drop quarters down a sweeping chute onto a moving shelf. Coins pile, slide and stack for real. Knock the genie chip tower off the edge for the jackpot.",
+      "facts": [
+        [
+          "Genre",
+          "Coin pusher"
+        ],
+        [
+          "Money",
+          "Pretend quarters"
+        ],
+        [
+          "Controls",
+          "Click to drop"
+        ]
+      ],
+      "hero": "images/mega-push-hero.jpg",
+      "screenshots": [
+        "images/mega-push-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/mega-push.html",
+      "portrait": true
+    },
+    {
+      "id": "exact-change",
+      "category": "browser",
+      "title": "Exact Change",
+      "tagline": "Work the night shift in Booth 9.",
+      "about": "You run a toll booth. Check each driver's cash against the toll card, make change and open the gate. Refuse anything short or foreign. The line keeps growing.",
+      "facts": [
+        [
+          "A shift",
+          "Two minutes"
+        ],
+        [
+          "Look",
+          "Pixel art"
+        ],
+        [
+          "Controls",
+          "Drag bills and coins"
+        ]
+      ],
+      "hero": "images/exact-change-hero.jpg",
+      "screenshots": [
+        "images/exact-change-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/exact-change.html"
+    },
+    {
+      "id": "ludus-duel",
+      "category": "browser",
+      "title": "Ludus Duel",
+      "tagline": "Draw your attacks. Read your foe.",
+      "about": "A gladiator duel where you draw one attack and up to two guards each round. Your opponent does the same in secret, then both play out. Read their stance to guess what is coming, but some of them lie.",
+      "facts": [
+        [
+          "Opponents",
+          "A ladder of five gladiators"
+        ],
+        [
+          "Watch",
+          "Stamina and stance"
+        ],
+        [
+          "Controls",
+          "Draw with the mouse"
+        ]
+      ],
+      "hero": "images/ludus-duel-hero.jpg",
+      "screenshots": [
+        "images/ludus-duel-1.jpg"
+      ],
+      "repo": "hawnji/Gladiator-Hands",
+      "url": "https://hawnji.github.io/MGLP/games/ludus-duel.html",
+      "portrait": true
+    },
+    {
+      "id": "pocket-orbits",
+      "category": "browser",
+      "title": "Pocket Orbits",
+      "tagline": "Bend a planet home with gravity.",
+      "about": "Drag gravity beacons to bend each planet's path into its dock, then launch. The dotted line shows where it will go. Fewer moves earn more stars.",
+      "facts": [
+        [
+          "Genre",
+          "Puzzle"
+        ],
+        [
+          "This version",
+          "World 1, 10 levels"
+        ],
+        [
+          "Status",
+          "Browser test of a bigger game"
+        ]
+      ],
+      "hero": "images/pocket-orbits-hero.jpg",
+      "screenshots": [
+        "images/pocket-orbits-1.jpg"
+      ],
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/pocket-orbits.html",
+      "portrait": true
+    },
     {
       "id": "island",
       "category": "browser",
       "title": "Untitled Island Game",
       "tagline": "Build bases, defend them and attack across the water.",
       "about": "A strategy game that runs in your browser window. Place your command bases, build up your island's defenses and strike the island across from you. It starts right away, with nothing to install.",
-      "facts": [["Modes", "Campaign, missions and a tutorial"], ["Camera", "Isometric 3D"], ["Status", "Early version, working title"]],
+      "facts": [
+        [
+          "Modes",
+          "Campaign, missions and a tutorial"
+        ],
+        [
+          "Camera",
+          "Isometric 3D"
+        ],
+        [
+          "Status",
+          "Early version, working title"
+        ]
+      ],
       "hero": "images/island-hero.jpg",
-      "screenshots": ["images/island-1.jpg", "images/island-2.jpg"],
+      "screenshots": [
+        "images/island-1.jpg",
+        "images/island-2.jpg"
+      ],
       "repo": "hawnji/islandbattle",
       "url": "https://hawnji.github.io/islandbattle/"
+    },
+    {
+      "id": "ground-truth",
+      "category": "browser",
+      "title": "Ground Truth",
+      "tagline": "Guess where on Earth you are.",
+      "about": "Study a satellite view of somewhere on Earth, drop a pin where you think it is and score by distance. Easy shows continents. Extreme shows streets.",
+      "facts": [
+        [
+          "Genre",
+          "Map guessing"
+        ],
+        [
+          "Levels",
+          "Easy to Extreme"
+        ]
+      ],
+      "hero": "images/ground-truth-hero.jpg",
+      "screenshots": [],
+      "status": "development"
     },
     {
       "id": "aurite-front",
@@ -19,7 +368,24 @@
       "title": "Aurite Front",
       "tagline": "Classic base-building strategy with two factions.",
       "about": "A real-time strategy game in the classic base-building tradition. Two factions, the Continental Alliance and the Iron Dominion, fight over Aurite, a crystalline ore, across the region of Veldmark.",
-      "facts": [["Campaign", "24 missions"], ["Factions", "2, with 37 units each"], ["Skirmish", "7 maps, 4 difficulties"], ["Research", "9 technologies per side"]],
+      "facts": [
+        [
+          "Campaign",
+          "24 missions"
+        ],
+        [
+          "Factions",
+          "2, with 37 units each"
+        ],
+        [
+          "Skirmish",
+          "7 maps, 4 difficulties"
+        ],
+        [
+          "Research",
+          "9 technologies per side"
+        ]
+      ],
       "hero": "images/aurite-front-hero.jpg",
       "screenshots": [],
       "repo": "hawnji/RTSBuild",
@@ -32,7 +398,24 @@
       "title": "Project Deadfall",
       "tagline": "Co-op zombie survival for two to four players.",
       "about": "A class-based military zombie shooter. Two to four players deploy from a forward operating base into infected sites, survive waves of the Blight, complete objectives and earn permanent upgrades. Everyone in a squad needs the same version.",
-      "facts": [["Players", "2 to 4, co-op"], ["Classes", "5"], ["Weapons", "13"], ["Modes", "Survival, Operations and Endless"]],
+      "facts": [
+        [
+          "Players",
+          "2 to 4, co-op"
+        ],
+        [
+          "Classes",
+          "5"
+        ],
+        [
+          "Weapons",
+          "13"
+        ],
+        [
+          "Modes",
+          "Survival, Operations and Endless"
+        ]
+      ],
       "hero": "images/deadfall-hero.jpg",
       "screenshots": [],
       "repo": "hawnji/DeadFall",
@@ -40,14 +423,425 @@
       "exe": "Deadfall.exe"
     },
     {
+      "id": "embervale",
+      "category": "pc",
+      "title": "Embervale",
+      "tagline": "A classic point-and-click fantasy world.",
+      "about": "An online fantasy role-playing game with a low-poly 3D look, a tilted overhead camera and point-and-click movement. It can also be played alone, offline.",
+      "facts": [
+        [
+          "Genre",
+          "MMO RPG"
+        ],
+        [
+          "Play",
+          "Online or offline"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ]
+      ],
+      "hero": "images/embervale-hero.jpg",
+      "screenshots": [
+        "images/embervale-1.jpg",
+        "images/embervale-2.jpg",
+        "images/embervale-3.jpg",
+        "images/embervale-4.jpg"
+      ],
+      "repo": "hawnji/MMOBuild",
+      "status": "development"
+    },
+    {
+      "id": "thorvayne",
+      "category": "pc",
+      "title": "Thorvayne",
+      "tagline": "An online fantasy world to explore.",
+      "about": "A stylized online role-playing game set on a large island of mountains, lakes, forests and villages. The world and the first playable character are being built now.",
+      "facts": [
+        [
+          "Genre",
+          "MMO RPG"
+        ],
+        [
+          "World",
+          "5 by 5 km island"
+        ],
+        [
+          "So far",
+          "World, character and woodcutting"
+        ]
+      ],
+      "hero": "images/thorvayne-hero.jpg",
+      "screenshots": [
+        "images/thorvayne-1.jpg",
+        "images/thorvayne-2.jpg"
+      ],
+      "repo": "hawnji/Thorvayne",
+      "status": "development"
+    },
+    {
+      "id": "the-crims",
+      "category": "pc",
+      "title": "The Crims",
+      "tagline": "A life sim set on one street in the hood.",
+      "about": "One street where everybody lives their own life. You look after a few of them, and all you can do is give advice. They listen a little over half the time, everybody has a story, and more money brings more heat.",
+      "facts": [
+        [
+          "Modes",
+          "Seasons and endless"
+        ],
+        [
+          "The street",
+          "10 houses, nine spots and alleys"
+        ],
+        [
+          "You play",
+          "A family, one person or a crew"
+        ],
+        [
+          "Engine",
+          "Unreal Engine 5"
+        ]
+      ],
+      "hero": "images/the-crims-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/TheCrims",
+      "status": "development"
+    },
+    {
+      "id": "scrap-king",
+      "category": "pc",
+      "title": "Scrap King",
+      "tagline": "Build a scrapyard into a recycling empire.",
+      "about": "A first-person, open-world business simulator for co-op play. Start with a rundown yard and very little money. Dig through mountains of scrap, haul it to the grinder, melt it into ingots, and add machines until the yard runs at full speed.",
+      "facts": [
+        [
+          "Players",
+          "Solo or co-op"
+        ],
+        [
+          "View",
+          "First person"
+        ],
+        [
+          "World",
+          "An open industrial region"
+        ],
+        [
+          "Machines",
+          "Grinder, smelter, conveyors and magnets"
+        ]
+      ],
+      "hero": "images/scrap-king-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/Scrap-King",
+      "status": "development"
+    },
+    {
+      "id": "deadspin",
+      "category": "pc",
+      "title": "Dead Spin",
+      "tagline": "Survive a roulette table that cheats.",
+      "about": "You owe the Game Master $500 every round, and a round is five spins. From round two he rewrites the wheel, the table and the rules, and you pick one advantage of your own. Last as long as you can. All the money is pretend.",
+      "facts": [
+        [
+          "Genre",
+          "Roulette survival"
+        ],
+        [
+          "The wheel",
+          "Grows from 37 to 124 pockets"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ]
+      ],
+      "hero": "images/deadspin-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/DeadSpin",
+      "status": "development"
+    },
+    {
+      "id": "antivyris",
+      "category": "pc",
+      "title": "Antivyris",
+      "tagline": "Stop a virus from reaching the CPU.",
+      "about": "The battlefield is a circuit board. Data streams out of the CPU along the traces while waves of viruses pour in through infected ports. A strong enough stream of data wears a virus down.",
+      "facts": [
+        [
+          "View",
+          "Top-down, on a circuit board"
+        ],
+        [
+          "So far",
+          "The board and its simulation"
+        ],
+        [
+          "Engine",
+          "Unreal Engine 5"
+        ]
+      ],
+      "hero": "images/antivyris-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/Antivyris",
+      "status": "development"
+    },
+    {
+      "id": "gritstone",
+      "category": "pc",
+      "title": "Gritstone",
+      "tagline": "An old-school online world.",
+      "about": "Click to move, chop trees, mine rocks, fish, cook and fight in a small shared world. One player hosts and friends join.",
+      "facts": [
+        [
+          "Genre",
+          "MMO prototype"
+        ],
+        [
+          "Skills",
+          "9"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ]
+      ],
+      "hero": "images/gritstone-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/Gritstone",
+      "status": "development"
+    },
+    {
+      "id": "lanternbearers",
+      "category": "pc",
+      "title": "Universal Character Game",
+      "tagline": "Build your adventurers. Relight the sky.",
+      "about": "A squad role-playing game set across broken, floating lands. Found a guild, recruit ordinary adventurers, shape how they look and fight, and recover the shards of the Lantern of the Sky.",
+      "facts": [
+        [
+          "Genre",
+          "Squad RPG"
+        ],
+        [
+          "Battles",
+          "Turn-based, or automatic"
+        ],
+        [
+          "For",
+          "Windows and mobile"
+        ],
+        [
+          "Name",
+          "Working title"
+        ]
+      ],
+      "hero": "images/lanternbearers-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/MobileTest",
+      "status": "development"
+    },
+    {
+      "id": "kitbash",
+      "category": "mobile",
+      "title": "Kitbash",
+      "tagline": "Build robots from parts and battle four on four.",
+      "about": "A 4v4 robot battler. Collect parts, build and upgrade your squad, then fight through campaign chapters or take on other squads in the arena. Turn on auto and it plays the fight for you.",
+      "facts": [
+        [
+          "Battles",
+          "Turn-based, 4 against 4"
+        ],
+        [
+          "Modes",
+          "Campaign, missions and arena"
+        ],
+        [
+          "Building",
+          "Swap heads, arms and legs"
+        ],
+        [
+          "Screen",
+          "Landscape"
+        ]
+      ],
+      "hero": "images/kitbash-hero.jpg",
+      "screenshots": [
+        "images/kitbash-1.jpg",
+        "images/kitbash-2.jpg",
+        "images/kitbash-3.jpg",
+        "images/kitbash-4.jpg"
+      ],
+      "repo": "hawnji/kitbash",
+      "asset": "^Kitbash\\.apk$"
+    },
+    {
+      "id": "dungeonbound",
+      "category": "mobile",
+      "title": "Dungeonbound",
+      "tagline": "Prepare your party and watch them raid.",
+      "about": "A single-player pixel-art party battler inspired by online role-playing games. Build a party, gear it up and set what each hero does first, then watch the fight play out. Preparation decides the outcome, not reflexes.",
+      "facts": [
+        [
+          "Dungeons",
+          "Forgotten Crypt and Thornwood Ruins"
+        ],
+        [
+          "Raid",
+          "Ashen Citadel, with three bosses"
+        ],
+        [
+          "Abilities",
+          "Up to level 9"
+        ],
+        [
+          "Players",
+          "Single-player"
+        ]
+      ],
+      "hero": "images/dungeonbound-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/Lootforge",
+      "asset": "^Dungeonbound-.*Android\\.apk$"
+    },
+    {
+      "id": "worldbound",
+      "category": "mobile",
+      "title": "Worldbound",
+      "tagline": "Adventurers who keep working while you are away.",
+      "about": "Collect adventurers and give them jobs. They travel the world on their own to mine, chop, fish, fight and craft, and carry on while the game is closed.",
+      "facts": [
+        [
+          "Genre",
+          "Idle MMO RPG"
+        ],
+        [
+          "Skills",
+          "24"
+        ],
+        [
+          "Play",
+          "Online or offline"
+        ],
+        [
+          "Engine",
+          "Godot 4"
+        ]
+      ],
+      "hero": "images/worldbound-hero.jpg",
+      "screenshots": [
+        "images/worldbound-1.jpg"
+      ],
+      "repo": "hawnji/mobileidlemmo",
+      "status": "development"
+    },
+    {
+      "id": "depth-echoes",
+      "category": "mobile",
+      "title": "Depth Echoes",
+      "tagline": "Direct a party that fights on its own.",
+      "about": "A pixel-art dungeon crawler where up to five heroes fight, loot and explore by themselves. You set the goal: push on, clear the room, open chests, hunt the boss or just survive.",
+      "facts": [
+        [
+          "Genre",
+          "Dungeon roguelite"
+        ],
+        [
+          "Party",
+          "Up to five heroes"
+        ],
+        [
+          "Engine",
+          "Unity"
+        ]
+      ],
+      "hero": "images/depth-echoes-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/DepthEchoes",
+      "status": "development"
+    },
+    {
+      "id": "orbital-descent",
+      "category": "mobile",
+      "title": "Orbital Descent",
+      "tagline": "Bring a probe home from orbit.",
+      "about": "Plan the release, survive the heat of entry, fight the wind through the clouds, open the parachute at the right moment and use the engine for a soft landing.",
+      "facts": [
+        [
+          "Genre",
+          "Physics landing game"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ],
+        [
+          "Picture",
+          "Test of the sky and clouds"
+        ]
+      ],
+      "hero": "images/orbital-descent-hero.jpg",
+      "screenshots": [
+        "images/orbital-descent-1.jpg"
+      ],
+      "repo": "hawnji/OrbitalDecent",
+      "status": "development"
+    },
+    {
+      "id": "card-vault",
+      "category": "mobile",
+      "title": "Card Vault",
+      "tagline": "Collect, open, grade, trade and display.",
+      "about": "A collecting game with made-up sports and trading card sets. Open packs, send cards for grading, visit card shows and fill your showcase. Everything runs offline.",
+      "facts": [
+        [
+          "Genre",
+          "Collecting sim"
+        ],
+        [
+          "Play",
+          "Offline"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ]
+      ],
+      "hero": "images/card-vault-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/cardchamp",
+      "status": "development"
+    },
+    {
       "id": "grabbit",
       "category": "software",
       "title": "Grabbit",
       "tagline": "Download videos, music and whole playlists.",
       "about": "A desktop downloader for videos, music and whole playlists from YouTube and more than a thousand other sites. Preview a video, save just the part you want, and play everything from a built-in library.",
-      "facts": [["Formats", "Video, MP3, M4A, Opus, FLAC, WAV"], ["Library", "Cover art and a built-in player"], ["Clips", "Save just the part you want"], ["Built on", "yt-dlp"]],
+      "facts": [
+        [
+          "Formats",
+          "Video, MP3, M4A, Opus, FLAC, WAV"
+        ],
+        [
+          "Library",
+          "Cover art and a built-in player"
+        ],
+        [
+          "Clips",
+          "Save just the part you want"
+        ],
+        [
+          "Built on",
+          "yt-dlp"
+        ]
+      ],
       "hero": "images/grabbit-hero.jpg",
-      "screenshots": ["images/grabbit-1.jpg", "images/grabbit-2.jpg"],
+      "screenshots": [
+        "images/grabbit-1.jpg",
+        "images/grabbit-2.jpg"
+      ],
       "repo": "hawnji/ytdlp-gui",
       "asset": "^Grabbit-windows\\.zip$",
       "exe": "Grabbit.exe"
@@ -58,11 +852,112 @@
       "title": "Stream Collector",
       "tagline": "Free live TV channels in one searchable catalog.",
       "about": "Puts the free live channels from Pluto TV, Tubi and Plex into one searchable catalog, and lets you watch up to nine of them at once in a grid. Movies and shows from on-demand sources are in one list too.",
-      "facts": [["Sources", "Pluto TV, Tubi, Plex and more"], ["Multiview", "Up to 9 channels at once"], ["On demand", "Movies and TV shows"], ["Guide", "What's on now and next"]],
+      "facts": [
+        [
+          "Sources",
+          "Pluto TV, Tubi, Plex and more"
+        ],
+        [
+          "Multiview",
+          "Up to 9 channels at once"
+        ],
+        [
+          "On demand",
+          "Movies and TV shows"
+        ],
+        [
+          "Guide",
+          "What's on now and next"
+        ]
+      ],
       "hero": "images/stream-collector-hero.jpg",
       "screenshots": [],
       "repo": "hawnji/streamcollector",
       "asset": "^StreamCollector-Portable-.*\\.exe$"
+    },
+    {
+      "id": "retromlg",
+      "category": "software",
+      "title": "RetroMLG",
+      "tagline": "Train an AI to play retro console games.",
+      "about": "Watch an AI learn to play classic console games, then pick up the controller yourself. Start training from any point in a game, follow several attempts at once, and come back later to continue. A free space shooter is included, and you can add your own games.",
+      "facts": [
+        [
+          "Consoles",
+          "NES, Game Boy, SNES and Genesis"
+        ],
+        [
+          "Training",
+          "Live view with progress graphs"
+        ],
+        [
+          "Play",
+          "Take over at any time"
+        ],
+        [
+          "Saves",
+          "Continue, compare and back up runs"
+        ]
+      ],
+      "hero": "images/retromlg-hero.jpg",
+      "screenshots": [
+        "images/retromlg-1.jpg",
+        "images/retromlg-2.jpg",
+        "images/retromlg-3.jpg"
+      ],
+      "repo": "hawnji/RetroMLG",
+      "asset": "^RetroMLG-windows\\.zip$",
+      "exe": "RetroMLG/RetroMLG.exe"
+    },
+    {
+      "id": "musiqora",
+      "category": "software",
+      "title": "Musiqora",
+      "tagline": "Sort out your music library.",
+      "about": "Finds what your songs are by listening to them, then fixes tags, adds cover art, renames and moves files, spots duplicates and checks sound quality. It has its own installer, which you download from GitHub.",
+      "facts": [
+        [
+          "Cost",
+          "Free"
+        ],
+        [
+          "For",
+          "Windows 10 and 11"
+        ],
+        [
+          "Status",
+          "Early version, 0.2.2"
+        ]
+      ],
+      "hero": "images/musiqora-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/Musiqora",
+      "setup": true
+    },
+    {
+      "id": "sports-hub",
+      "category": "software",
+      "title": "Ultimate Sports Hub",
+      "tagline": "What is on now, and where to watch it.",
+      "about": "A live sports TV guide with scores, schedules, standings and channels, from team sports to motorsport, fight cards, golf and chess. Pin favorites and get alerts when something starts.",
+      "facts": [
+        [
+          "Views",
+          "Guide, calendar and standings"
+        ],
+        [
+          "Alerts",
+          "Starts, scores and finals"
+        ],
+        [
+          "Picture",
+          "Illustration, not a screenshot"
+        ]
+      ],
+      "hero": "images/sports-hub-hero.jpg",
+      "screenshots": [],
+      "repo": "hawnji/UltimateSportsHub",
+      "status": "development"
     }
   ]
 }

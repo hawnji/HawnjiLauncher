@@ -1,0 +1,38 @@
+# Puts the games in play/ online at https://hawnji.github.io/MGLP/
+# Needs Settings > Pages > Source set to "GitHub Actions" once.
+name: Web games
+on:
+  push:
+    paths: ['play/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    # Only the default branch is what players see
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: on
+        name: Check that Pages is turned on
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Pages is off. Set Settings > Pages > Source to GitHub Actions, then run this again."; fi
+      - uses: actions/configure-pages@v5
+        if: steps.on.outputs.yes
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.on.outputs.yes
+        with:
+          path: play
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        if: steps.on.outputs.yes

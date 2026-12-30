@@ -2,12 +2,15 @@ const $ = (id) => document.getElementById(id);
 const CATS = [
   { id: 'browser', name: 'Browser games', one: 'Browser game', icon: 'globe', hint: 'Play right away' },
   { id: 'pc', name: 'PC games', one: 'PC game', icon: 'pc', hint: 'Installed on your computer' },
+  { id: 'mobile', name: 'Mobile games', one: 'Mobile game', icon: 'phone', hint: 'For Android phones and tablets' },
   { id: 'software', name: 'Software', one: 'Software', icon: 'app', hint: 'Tools for your computer' }
 ];
 const ICONS = {
   globe: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   pc: 'M3 4h18v12H3zM8 20h8M12 16v4', app: 'M3 4h18v16H3zM3 9h18M7 6.5h.01',
+  phone: 'M7 3h10v18H7zM11 18h2',
   search: 'M5 11a6 6 0 1 0 12 0 6 6 0 1 0-12 0M20 20l-4.5-4.5', play: 'M7 4v16l13-8z', down: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+  tools: 'M14 6a4 4 0 0 1 5-3l-2.5 2.5 2 2L21 5a4 4 0 0 1-5.5 5L8 17.5a2 2 0 0 1-3-3L12.5 7',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   ok: 'M5 12l5 5 9-11', update: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', x: 'M6 6l12 12M18 6L6 18'
 };
@@ -94,10 +97,10 @@ function drawList() {
     return h('section', {},
       h('h2', {}, icon(c.icon), c.name, h('span', { class: 'count' }, String(items.length))),
       items.map((i) => {
-        const missing = i.category !== 'browser' && !i.installed;
-        const note = i.running ? 'Running' : i.updateReady ? 'Update' : null;
-        return h('button', { class: `row${i.id === selected && view === 'library' ? ' on' : ''}${missing ? ' missing' : ''}`, 'aria-current': i.id === selected && view === 'library' ? 'page' : null, title: missing ? 'Not installed' : null, onclick: () => select(i.id) },
-          image(i.hero, ''), h('span', { class: 'name' }, i.title), note && h('span', { class: i.running ? 'note run' : 'note' }, note));
+        const missing = i.kind === 'development' || (i.kind === 'install' && !i.installed);
+        const note = i.running ? 'Running' : i.updateReady ? 'Update' : i.kind === 'development' ? 'In dev' : null;
+        return h('button', { class: `row${i.id === selected && view === 'library' ? ' on' : ''}${missing ? ' missing' : ''}`, 'aria-current': i.id === selected && view === 'library' ? 'page' : null, title: i.kind === 'development' ? 'In development' : missing ? 'Not installed' : null, onclick: () => select(i.id) },
+          image(i.hero, ''), h('span', { class: 'name' }, i.title), note && h('span', { class: `note${i.running ? ' run' : i.kind === 'development' ? ' dev' : ''}` }, note));
       }));
   }).filter(Boolean);
   $('list').replaceChildren(...(groups.length ? groups : [h('p', { class: 'empty' }, `Nothing called "${query.trim()}".`)]));
@@ -119,6 +122,8 @@ function updateProgress() {
 
 // ---- Page for one title ----
 function actions(i) {
+  if (i.kind === 'development') return [h('span', { class: 'main soon' }, icon('tools'), 'In development')];
+  if (i.kind === 'android' || i.kind === 'setup') return [h('button', { class: 'main', onclick: () => call('download', i.id) }, icon('down'), i.kind === 'setup' ? 'Get the installer' : 'Get for Android')];
   const verb = i.category === 'software' ? 'Open' : 'Play';
   if (i.job) {
     return [h('div', { class: 'busy' }, h('span', { class: 'line' }, h('b', { 'data-txt': i.id }), h('span', { 'data-pct': i.id })), h('progress', { max: 1, 'data-bar': i.id, 'aria-label': 'Progress' }), h('span', { class: 'dim', 'data-got': i.id })),
@@ -126,7 +131,7 @@ function actions(i) {
   }
   if (i.running) return [h('button', { class: 'main', disabled: true }, 'Running')];
   const play = (cls) => h('button', { class: cls, onclick: () => call('play', i.id) }, icon('play'), verb);
-  if (i.category === 'browser') return [play('main')];
+  if (i.kind === 'web') return [play('main')];
   const get = (label, ic) => h('button', { class: `main${ic === 'update' ? ' update' : ''}`, onclick: () => call('install', i.id) }, icon(ic), label);
   if (!i.installed) return i.release ? [get('Install', 'down')] : [h('button', { class: 'main', disabled: true }, icon('down'), 'Install')];
   return i.updateReady ? [get('Update', 'update'), play('second')] : [play('main')];
@@ -134,14 +139,16 @@ function actions(i) {
 function stats(i) {
   const s = [];
   const add = (k, ...v) => s.push(h('div', { class: 'stat' }, h('span', {}, k), h('b', {}, ...v)));
-  if (i.category === 'browser' || i.installed) { add('Last played', ago(i.played.last)); add('Play time', duration(i.played.seconds)); }
+  if (i.kind === 'development') return [h('p', { class: 'dim' }, "Not ready to play yet. It will show up here when there's a version to try.")];
+  if (i.kind === 'web' || i.installed) { add('Last played', ago(i.played.last)); add('Play time', duration(i.played.seconds)); }
   if (i.category === 'software' && i.installed) { s.length = 0; add('Last opened', ago(i.played.last)); }
   if (i.installed) {
     add('Version', i.installed.version, i.updateReady ? null : icon('ok'));
     if (i.updateReady) add('New version', i.release.version);
     add('Size', size(i.installed.size));
   } else if (i.release) { add('Version', i.release.version); add('Download', size(i.release.size)); }
-  else if (i.category !== 'browser') add('Download', state.check.busy ? 'Checking' : 'Not available right now');
+  else if (i.kind === 'setup') add('Download', 'Opens on GitHub');
+  else if (i.kind !== 'web') add('Download', state.check.busy ? 'Checking' : 'Not available right now');
   return s;
 }
 
@@ -165,10 +172,11 @@ function drawTitle(i) {
   const cat = CATS.find((c) => c.id === i.category);
   const menu = h('details', { class: 'menu' }, h('summary', {}, icon('gear'), 'Manage'), h('div', { class: 'pop' },
     i.installed && h('button', { onclick: () => call('folder', i.id) }, 'Open install folder'),
-    i.category === 'browser' && h('button', { onclick: () => call('outside', i.id) }, 'Play in your web browser'),
-    h('button', { onclick: () => call('github', i.id) }, 'View on GitHub'),
+    i.kind === 'web' && h('button', { onclick: () => call('outside', i.id) }, 'Play in your web browser'),
+    i.hasPage && h('button', { onclick: () => call('github', i.id) }, 'View on GitHub'),
     i.installed && !i.job && h('button', { class: 'danger', onclick: () => confirmUninstall(i) }, 'Uninstall')));
   menu.addEventListener('click', (e) => { if (e.target.closest('.pop button')) menu.open = false; });
+  if (i.kind === 'development' && !i.hasPage) menu.hidden = true;
   $('main').replaceChildren(
     h('header', { class: 'hero' }, image(i.hero, ''), h('div', { class: 'title' }, h('span', { class: 'cat' }, icon(cat.icon), cat.one), h('h2', {}, i.title))),
     h('div', { class: 'bar' }, actions(i), h('div', { class: 'stats' }, stats(i)), menu),
@@ -190,7 +198,7 @@ function drawDiscover() {
     return items.length ? h('section', {}, h('h2', {}, icon(c.icon), c.name, h('span', { class: 'dim' }, c.hint)),
       h('div', { class: 'cards' }, items.map((i) => h('button', { class: 'card', onclick: () => select(i.id) }, image(i.hero, ''),
         h('span', { class: 'text' }, h('b', {}, i.title), h('span', {}, i.tagline),
-          h('span', { class: `state${i.updateReady ? ' upd' : ''}` }, i.category === 'browser' ? 'Ready to play' : i.job ? 'Installing' : i.updateReady ? 'Update ready' : i.installed ? 'Installed' : i.release ? `${size(i.release.size)} download` : 'Not installed')))))) : null;
+          h('span', { class: `state${i.updateReady ? ' upd' : ''}` }, i.kind === 'development' ? 'In development' : i.kind === 'web' ? 'Ready to play' : i.kind === 'android' ? 'Android download' : i.kind === 'setup' ? 'Has its own installer' : i.job ? 'Installing' : i.updateReady ? 'Update ready' : i.installed ? 'Installed' : i.release ? `${size(i.release.size)} download` : 'Not installed')))))) : null;
   })));
 }
 

@@ -1,0 +1,380 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Coin Pusher Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chivo+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: one-screen arcade cabinet — marquee + counters, full-bleed 3D machine, hint strip. Single-theme: dark cabinet around a steel-and-acrylic machine. */
+:root{
+  --cab:#111619; --cab-2:#1d2529; --bulb:#ffb347;
+  --ink:#eef1f3; --muted:#9aa6ad; --house:#e0605a; --win:#7fd6a3;
+  --f-display:"Bungee","Impact",system-ui,sans-serif;
+  --f-mono:"Chivo Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--cab);color:var(--ink);font-family:var(--f-mono);overflow:hidden;
+  -webkit-user-select:none;user-select:none;touch-action:none}
+.app{height:100%;display:flex;flex-direction:column;gap:8px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px;box-sizing:border-box;max-width:560px;margin:0 auto}
+.marquee{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--f-display);font-weight:400;font-size:1.35rem;margin:0;color:var(--bulb);
+  letter-spacing:.04em;text-shadow:0 0 12px rgba(255,179,71,.45)}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ctr{background:var(--cab-2);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ctr span{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.ctr b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.ctr.win b{color:var(--win)} .ctr.house b{color:var(--house)} .ctr.tower b{color:var(--bulb)}
+.stage{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #3a454c,0 10px 30px rgba(0,0,0,.6);background:#2a3238}
+.stage canvas{display:block;width:100%;height:100%;cursor:pointer}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:.85rem}
+.hint{font-size:.72rem;color:var(--muted);text-align:center;letter-spacing:.04em}
+button{font:inherit;font-family:var(--f-display);font-size:.8rem;color:var(--cab);background:var(--bulb);
+  border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);font-family:var(--f-display);
+  font-size:1.7rem;color:var(--bulb);text-shadow:0 0 14px rgba(255,179,71,.8),0 2px 0 #000;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+
+<div class="app">
+  <div class="marquee">
+    <h1>Mega Push</h1>
+    <button id="refill" hidden>Refill +20</button>
+  </div>
+  <div class="counters">
+    <div class="ctr"><span>Bank</span><b id="bank">30</b></div>
+    <div class="ctr win"><span>Won</span><b id="won">0</b></div>
+    <div class="ctr house"><span>Lost</span><b id="lost">0</b></div>
+    <div class="ctr tower"><span>Tower</span><b id="tower">–</b></div>
+  </div>
+  <div class="stage" id="stage"><div class="msg" id="msg">Loading the machine…</div><div class="toast" id="toast"></div></div>
+  <div class="hint">Tap to drop a quarter down the chute. Coins pile and stack for real. Tower chips pay 3. Clear the genie tower off the deck for the jackpot.</div>
+</div>
+
+<script>
+setTimeout(()=>{ if(!window.__cpReady){ const m=document.getElementById('msg'); if(m) m.textContent='The 3D engine didn’t load. Check your connection and reopen the page.'; } },12000);
+</script>
+
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+import * as CANNON from './lib/cannon-es.js';
+window.__cpReady=true;
+
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+
+// ===== machine dimensions (1 unit = one quarter's radius) =====
+const W=8, FE=8, TOPY=2.5, WALLZ=-12.5;
+const FMIN=-6, FMAX=-2.2, PERIOD=4.2;
+const CR=1, CT=0.26, WIN_X=5.5;   // every coin and chip is the same size
+const faceAt=t=>FMIN+(FMAX-FMIN)*(0.5-0.5*Math.cos(t*2*Math.PI/PERIOD));
+// chute: never stops; it slows through each edge and speeds up across the middle.
+// Every turn picks a new slowdown depth, slowdown zone and cruise speed, so drops drift against the pusher's rhythm.
+const CHUTE_MAX=6.3;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const chuteState={x:0,dir:1,cruise:4.2,minF:0.3,zone:2.5};
+function moveChute(dt){
+  const c=chuteState;
+  const d=Math.min(1,(CHUTE_MAX-Math.abs(c.x))/c.zone), ease=d*d*(3-2*d);   // 0 at an edge, 1 mid-rail
+  c.x+=c.dir*c.cruise*(c.minF+(1-c.minF)*ease)*dt;
+  if(c.x*c.dir>=CHUTE_MAX){
+    c.x=c.dir*CHUTE_MAX; c.dir=-c.dir;
+    c.cruise=rnd(3.3,5); c.minF=rnd(0.1,0.45); c.zone=rnd(1.5,3.6);
+  }
+}
+const CHIP_COLORS={orange:'#e2662a',black:'#1f1c1d',purple:'#7b4fe0',pink:'#d6449a'};
+
+// ===== saved bank =====
+let st={bank:30,won:0,lost:0};
+try{const s=JSON.parse(localStorage.getItem('cp4-state')||'null'); if(s) st=Object.assign(st,s);}catch(e){}
+const save=()=>{try{localStorage.setItem('cp4-state',JSON.stringify(st))}catch(e){}};
+
+// ===== physics =====
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-55,0)});
+world.broadphase=new CANNON.SAPBroadphase(world);
+world.allowSleep=true;
+world.solver.iterations=12;   // more passes so a push carries through the whole pile
+const mSteel=new CANNON.Material('steel'), mCoin=new CANNON.Material('coin'), mChip=new CANNON.Material('chip');
+world.defaultContactMaterial.friction=0.06; world.defaultContactMaterial.restitution=0.0;
+world.addContactMaterial(new CANNON.ContactMaterial(mCoin,mCoin,{friction:0.14,restitution:0.0,contactEquationStiffness:2e7,contactEquationRelaxation:3}));
+world.addContactMaterial(new CANNON.ContactMaterial(mCoin,mSteel,{friction:0.035,restitution:0.0}));
+world.addContactMaterial(new CANNON.ContactMaterial(mChip,mChip,{friction:0.4,restitution:0.02}));
+world.addContactMaterial(new CANNON.ContactMaterial(mChip,mSteel,{friction:0.05,restitution:0.02}));
+world.addContactMaterial(new CANNON.ContactMaterial(mChip,mCoin,{friction:0.14,restitution:0.0,contactEquationStiffness:2e7,contactEquationRelaxation:3}));
+
+function staticBox(hx,hy,hz,x,y,z){const b=new CANNON.Body({mass:0,material:mSteel}); b.addShape(new CANNON.Box(new CANNON.Vec3(hx,hy,hz))); b.position.set(x,y,z); world.addBody(b); return b;}
+staticBox(W+1,1,(FE+24)/2, 0,-1,(FE-24)/2);              // floor, front edge at z=FE
+staticBox(0.5,12,18, -(W+0.5),12,-6);                    // side walls
+staticBox(0.5,12,18,  (W+0.5),12,-6);
+staticBox(W,7,0.3, 0,TOPY+0.06+7,WALLZ-0.3);             // back wall the ledge slides under
+
+const PUSH_HZ=8;
+const pusher=new CANNON.Body({mass:0,type:CANNON.Body.KINEMATIC,material:mSteel});
+pusher.addShape(new CANNON.Box(new CANNON.Vec3(W,TOPY/2,PUSH_HZ)));
+pusher.position.set(0,TOPY/2,FMIN-PUSH_HZ);
+pusher.allowSleep=false;
+world.addBody(pusher);
+
+// low-poly collision shape (8 sides), shared by every coin and chip
+const coinShape=new CANNON.Cylinder(CR,CR,CT,8);
+const pieces=[];
+function addPiece(kind,x,y,z,o={}){
+  let body;
+  if(kind==='coin'){ body=new CANNON.Body({mass:5,material:mCoin}); body.addShape(coinShape); }
+  else { body=new CANNON.Body({mass:5,material:mChip}); body.addShape(coinShape); }   // 'chip' and 'tower' pieces
+  body.position.set(x,y,z);
+  if(o.tilt){ body.quaternion.setFromEuler((Math.random()-.5)*o.tilt,Math.random()*6.28,(Math.random()-.5)*o.tilt); }
+  if(o.v) body.velocity.set(...o.v);
+  body.linearDamping=0.01; body.angularDamping=0.7;
+  body.sleepSpeedLimit=0.18; body.sleepTimeLimit=0.4;
+  world.addBody(body);
+  const p={kind,body,color:o.color};
+  pieces.push(p); return p;
+}
+// highest piece near a spot, so new pieces never spawn inside the pile
+function topAt(x,z,rad){ let y=-1; for(const p of pieces){ const b=p.body.position; if(Math.hypot(b.x-x,b.z-z)<rad && b.y>y) y=b.y; } return y; }
+function removePiece(i){ world.removeBody(pieces[i].body); pieces.splice(i,1); }
+
+// the tower stands on the fixed lower deck, in front of the pusher
+const TZ=1.8;
+// genie tower built from ordinary chips: a tall centre column ringed by four shorter ones
+const SP=2.04, TOWER=[];
+for(const [dx,dz,n] of [[0,0,16],[SP,0,9],[-SP,0,9],[0,SP,9],[0,-SP,9]])
+  for(let lv=0;lv<n;lv++){ const alt=(lv+(dx?1:0))%2; TOWER.push({dx,dz,lv,color:lv<4?(alt?'purple':'pink'):(alt?'black':'orange')}); }
+TOWER.sort((a,b)=>a.lv-b.lv);
+const TOWER_N=TOWER.length, TOWER_H=16*(CT+0.004);
+function buildTower(dropping){
+  for(const c of TOWER){
+    if(dropping) towerQueue.push(c);
+    else addPiece('tower',c.dx,CT/2+c.lv*(CT+0.004),TZ+c.dz,{color:c.color});
+  }
+}
+const nearTower=(x,z)=>Math.hypot(x,z-TZ)<SP+CR+1.15;
+let towerQueue=[], towerQueueT=0, jackpotPending=false, rebuildT=0;
+
+function seed(){
+  const f=faceAt(0);
+  buildTower(false);
+  // drop each coin at a random spot and tilt, just above whatever is already there, so the pile forms its own lumps
+  const sprinkle=(n,x0,x1,z0,z1,floorY,make)=>{
+    for(let i=0;i<n;i++){
+      let x,z; do{ x=x0+Math.random()*(x1-x0); z=z0+Math.random()*(z1-z0); }while(nearTower(x,z));
+      const y=Math.max(floorY+CT/2+0.05,topAt(x,z,2.05)+0.9);
+      make(x,y,z,i);
+    }
+  };
+  sprinkle(120,-W+1.05,W-1.05,f+1.2,FE-0.9,0,(x,y,z)=>addPiece('coin',x,y,z,{tilt:0.5}));
+  sprinkle(6,-W+1.5,W-1.5,f+2,FE-2,0,(x,y,z,i)=>addPiece('chip',x,y,z,{tilt:0.5,color:['orange','purple','black','pink'][i%4]}));
+  // moving ledge: a random scatter that already stacks in places
+  sprinkle(26,-W+1.05,W-1.05,WALLZ+1.1,f-1.1,TOPY,(x,y,z)=>addPiece('coin',x,y,z,{tilt:0.4}));
+}
+
+// ===== rendering =====
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+$('msg').remove();
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#2b343a');
+const camera=new THREE.PerspectiveCamera(55,1,0.5,200);
+
+// simple arcade-light environment for metal reflections
+{
+  const env=new THREE.Scene();
+  const room=new THREE.Mesh(new THREE.BoxGeometry(60,40,60),new THREE.MeshBasicMaterial({color:'#4d5862',side:THREE.BackSide}));
+  env.add(room);
+  const strip=(w,h,x,y,z,ry,c,s)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(s),side:THREE.DoubleSide})); m.position.set(x,y,z); m.rotation.y=ry; if(y>15) m.rotation.x=Math.PI/2; env.add(m);};
+  strip(40,6,0,19,0,0,'#ffffff',4); strip(6,30,-29,5,0,Math.PI/2,'#ffe2b0',2.2); strip(6,30,29,5,0,Math.PI/2,'#cfe6ff',2.2); strip(30,8,0,6,-29,0,'#ffd08a',1.8);
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(env,0.04).texture;
+}
+scene.add(new THREE.HemisphereLight('#dfe8ef','#3a3330',0.55));
+const sun=new THREE.DirectionalLight('#fff3e2',1.9);
+sun.position.set(6,26,14); sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-13,right:13,top:16,bottom:-16,near:1,far:70});
+sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.02;
+scene.add(sun);
+
+function canvasTex(w,h,draw,repeat){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4;
+  if(repeat){t.wrapS=THREE.RepeatWrapping; t.repeat.set(repeat,1);} return t;
+}
+const coinCap=canvasTex(128,128,(g,w)=>{
+  const gr=g.createRadialGradient(54,50,6,64,64,64); gr.addColorStop(0,'#ffffff'); gr.addColorStop(.7,'#d9dee2'); gr.addColorStop(1,'#aeb5bb');
+  g.fillStyle=gr; g.fillRect(0,0,w,w);
+  g.strokeStyle='#9aa2a9'; g.lineWidth=5; g.beginPath(); g.arc(64,64,56,0,7); g.stroke();
+  g.fillStyle='rgba(120,128,136,.55)'; g.beginPath(); g.ellipse(62,62,20,27,-.15,0,7); g.fill();
+  g.fillStyle='rgba(120,128,136,.4)'; for(let i=0;i<22;i++){const a=i/22*6.28; g.fillRect(64+Math.cos(a)*45-2,64+Math.sin(a)*45-2,4,4);}
+});
+const coinEdge=canvasTex(256,16,(g,w,h)=>{g.fillStyle='#c9cfd4'; g.fillRect(0,0,w,h); g.fillStyle='#8d959c'; for(let x=0;x<w;x+=4) g.fillRect(x,0,2,h);});
+const coinGeo=new THREE.CylinderGeometry(1,1,1,10);   // low-poly: 10 sides for every coin, chip and ring
+const coinMats=[new THREE.MeshStandardMaterial({map:coinEdge,metalness:0.9,roughness:0.38}),
+  new THREE.MeshStandardMaterial({map:coinCap,metalness:0.85,roughness:0.3}),
+  new THREE.MeshStandardMaterial({map:coinCap,metalness:0.85,roughness:0.3})];
+function chipMats(hex){
+  const side=canvasTex(256,32,(g,w,h)=>{g.fillStyle=hex; g.fillRect(0,0,w,h); g.fillStyle='#f4efe6'; for(let x=0;x<w;x+=32) g.fillRect(x+4,0,10,h);},4);
+  const cap=canvasTex(128,128,(g,w)=>{g.fillStyle=hex; g.fillRect(0,0,w,w); g.strokeStyle='#f4efe6'; g.lineWidth=7; g.setLineDash([14,12]); g.beginPath(); g.arc(64,64,54,0,7); g.stroke(); g.setLineDash([]); g.strokeStyle='rgba(255,255,255,.35)'; g.lineWidth=2; g.beginPath(); g.arc(64,64,34,0,7); g.stroke();});
+  return [new THREE.MeshStandardMaterial({map:side,roughness:0.55,metalness:0.05}),
+          new THREE.MeshStandardMaterial({map:cap,roughness:0.5,metalness:0.05}),
+          new THREE.MeshStandardMaterial({map:cap,roughness:0.5,metalness:0.05})];
+}
+const MAXC=460, MAXCH=160;
+const coinMesh=new THREE.InstancedMesh(coinGeo,coinMats,MAXC);
+coinMesh.castShadow=coinMesh.receiveShadow=true; coinMesh.frustumCulled=false; scene.add(coinMesh);
+const chipMesh={};
+for(const [k,hex] of Object.entries(CHIP_COLORS)){ const m=new THREE.InstancedMesh(coinGeo,chipMats(hex),MAXCH); m.castShadow=m.receiveShadow=true; m.frustumCulled=false; scene.add(m); chipMesh[k]=m; }
+
+const steel=new THREE.MeshStandardMaterial({color:'#c3cad0',metalness:0.75,roughness:0.32});
+const steelDark=new THREE.MeshStandardMaterial({color:'#9aa3ab',metalness:0.7,roughness:0.42});
+function box(w,h,d,mat,x,y,z,shadow=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.receiveShadow=shadow; scene.add(m); return m;}
+box(2*W,0.4,FE+14,steel,0,-0.2,(FE-14)/2);                                  // lower deck
+box(2*W+4,6,3,new THREE.MeshStandardMaterial({color:'#15191c',roughness:.8}),0,-3.2,FE+1.6); // payout tray
+const pusherMesh=new THREE.Group(); scene.add(pusherMesh);
+{ const top=new THREE.Mesh(new THREE.BoxGeometry(2*W,TOPY,PUSH_HZ*2),[steel,steel,steelDark,steelDark,steel,steel]); top.receiveShadow=top.castShadow=true; pusherMesh.add(top); }
+// back glass with marquee light strips
+box(2*W,14,0.5,new THREE.MeshStandardMaterial({color:'#4f5b64',metalness:.3,roughness:.25}),0,TOPY+0.06+7,WALLZ-0.3);
+for(let i=0;i<6;i++){ const m=box(1.6,4.5,0.05,new THREE.MeshStandardMaterial({color:'#ffe7a8',emissive:'#ffcf66',emissiveIntensity:0.55}),-6.2+i*2.48,TOPY+8+(i%2)*1.2,WALLZ-0.02,false); }
+// acrylic side walls + red trim + coin stacks behind the acrylic
+const glass=new THREE.MeshStandardMaterial({color:'#d8eef8',transparent:true,opacity:0.13,roughness:0.05,metalness:0,depthWrite:false});
+for(const s of [-1,1]){
+  box(0.15,16,FE+16,glass,s*(W+0.08),8,(FE-16)/2,false);
+  box(0.35,0.5,FE+4,new THREE.MeshStandardMaterial({color:'#c62828',roughness:.4}),s*(W-0.1),TOPY+0.25,(FE-4)/2-8.5,false);
+  box(0.12,16,0.12,new THREE.MeshStandardMaterial({color:'#e9eef1',metalness:.6,roughness:.3}),s*(W+0.1),8,FE-0.1,false);
+}
+{
+  const spots=[];
+  for(const s of [-1,1]) for(let z=-14;z<=6;z+=2.3){ const n=6+Math.floor(Math.abs(Math.sin(z*1.7+s))*8); for(let j=0;j<n;j++) spots.push([s*(W+1.6),0.13+j*0.27,z]); }
+  const deco=new THREE.InstancedMesh(coinGeo,coinMats,spots.length); const d=new THREE.Object3D();
+  spots.forEach((p,i)=>{d.position.set(...p); d.rotation.set(0,i,0); d.scale.set(1,CT,1); d.updateMatrix(); deco.setMatrixAt(i,d.matrix);});
+  deco.castShadow=true; scene.add(deco);
+}
+// payout edge lights
+box(2*WIN_X,0.12,0.25,new THREE.MeshStandardMaterial({color:'#7fd6a3',emissive:'#4ad17f',emissiveIntensity:1.2}),0,0.06,FE-0.13,false);
+for(const s of [-1,1]) box(W-WIN_X,0.12,0.25,new THREE.MeshStandardMaterial({color:'#e0605a',emissive:'#c0392b',emissiveIntensity:1}),s*(WIN_X+(W-WIN_X)/2),0.06,FE-0.13,false);
+// chute on its rail
+const CHUTE_Y=TOPY+4.6, CHUTE_Z=WALLZ+1.15;
+box(2*W,0.3,0.3,steel,0,CHUTE_Y+5.5,CHUTE_Z,false);
+const chute=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,5,8,1,true),new THREE.MeshStandardMaterial({color:'#dfe5ea',metalness:.8,roughness:.25,side:THREE.DoubleSide}));
+chute.castShadow=true; scene.add(chute);
+
+const dummy=new THREE.Object3D();
+function syncMeshes(){
+  let nc=0; const nk={orange:0,black:0,purple:0,pink:0};
+  for(const p of pieces){
+    const b=p.body; dummy.position.copy(b.position); dummy.quaternion.copy(b.quaternion);
+    if(p.kind==='coin'){ if(nc>=MAXC) continue; dummy.scale.set(CR,CT,CR); dummy.updateMatrix(); coinMesh.setMatrixAt(nc++,dummy.matrix); }
+    else { const m=chipMesh[p.color]; if(nk[p.color]>=MAXCH) continue; dummy.scale.set(CR,CT,CR); dummy.updateMatrix(); m.setMatrixAt(nk[p.color]++,dummy.matrix); }
+  }
+  coinMesh.count=nc; coinMesh.instanceMatrix.needsUpdate=true;
+  for(const k in chipMesh){ chipMesh[k].count=nk[k]; chipMesh[k].instanceMatrix.needsUpdate=true; }
+  pusherMesh.position.copy(pusher.position);
+  chute.position.set(chuteState.x,CHUTE_Y+2.6,CHUTE_Z);
+}
+
+function fitCamera(){
+  const w=stage.clientWidth, h=stage.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h;
+  camera.position.set(0,18,22); camera.lookAt(0,3.2,-3);
+  const pts=[[-9,0,FE],[9,0,FE],[-8,15,-12.5],[8,15,-12.5],[0,TOWER_H,TZ]].map(p=>new THREE.Vector3(...p));
+  for(let fov=36;fov<=110;fov+=1){
+    camera.fov=fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    if(pts.every(p=>{const q=p.clone().project(camera); return Math.abs(q.x)<0.98&&Math.abs(q.y)<0.97;})) break;
+  }
+}
+new ResizeObserver(fitCamera).observe(stage);
+
+// ===== game loop =====
+let simT=0;
+const H=1/60;
+function physicsStep(){
+  const target=faceAt(simT+H)-PUSH_HZ;
+  pusher.velocity.set(0,0,(target-pusher.position.z)/H);
+  // heavy coins: cap fall speed and spin so knocks slide coins rather than flipping them
+  for(const p of pieces){ const b=p.body, v=b.velocity, w=b.angularVelocity; if(v.y<-14) v.y=-14;
+    const ws=w.length(); if(ws>6) w.scale(6/ws,w); }
+  world.step(H); simT+=H; moveChute(H);
+
+  // rebuild the tower one chip at a time after a jackpot
+  if(rebuildT>0){ rebuildT-=H; }
+  else if(towerQueue.length){
+    towerQueueT-=H;
+    if(towerQueueT<=0){
+      const q=towerQueue.shift();
+      addPiece('tower',q.dx,Math.max(CT/2+q.lv*(CT+0.004),topAt(q.dx,TZ+q.dz,1.1)+0.45)+0.35,TZ+q.dz,{color:q.color,v:[0,-1,0]});
+      towerQueueT=0.12;
+      if(!towerQueue.length){ jackpotPending=false; }
+    }
+  }
+
+  for(let i=pieces.length-1;i>=0;i--){
+    const p=pieces[i], b=p.body;
+    if(b.position.y<-1.5){
+      const val=p.kind==='coin'?1:3, win=Math.abs(b.position.x)<=WIN_X;
+      removePiece(i);
+      if(win){ st.won+=val; st.bank+=val; clink(p.kind==='coin'?990:1250,.06); }
+      else { st.lost+=val; clink(240,.05); }
+      dirty=true;
+    }
+  }
+  const towerLeft=pieces.reduce((n,p)=>n+(p.kind==='tower'&&p.body.position.y>-0.5),0);
+  if(towerLeft!==lastTower){ lastTower=towerLeft; dirty=true; }
+  if(!jackpotPending && towerLeft<=TOWER_N*0.3){
+    jackpotPending=true; toast('GENIE JACKPOT!');
+    [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>clink(f,.07),i*90));
+    const f=faceAt(simT);
+    for(let i=0;i<16;i++) addPiece('coin',(Math.random()*2-1)*(W-1.5),TOPY+3+i*0.45,f-1-Math.random()*1.5,{tilt:1});
+    rebuildT=5; buildTower(true);
+  }
+}
+let lastTower=-1, dirty=true;
+
+function drop(){
+  if(st.bank<=0){ toast('Bank empty'); return; }
+  if(pieces.length>380){ toast('Machine full'); return; }
+  const now=performance.now(); if(now-lastDrop<150) return; lastDrop=now;
+  st.bank--; dirty=true; save();
+  const x=chuteState.x;
+  addPiece('coin',x,Math.max(CHUTE_Y,topAt(x,CHUTE_Z,2.2)+0.8),CHUTE_Z,{tilt:0.25,v:[0,-3,0.3]});
+  clink(420,.03);
+}
+let lastDrop=0;
+
+function hud(){ $('bank').textContent=st.bank; $('won').textContent=st.won; $('lost').textContent=st.lost; $('tower').textContent=Math.max(0,lastTower); $('refill').hidden=st.bank>0; }
+$('refill').addEventListener('click',()=>{st.bank+=20; save(); dirty=true;});
+renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault(); drop();});
+
+let ac=null;
+function clink(f,v){
+  try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(v,ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.18);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+.2);
+  }catch(e){}
+}
+let toastT=0;
+function toast(msg){const el=$('toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),1200);}
+
+seed();
+for(let i=0;i<200;i++) physicsStep();     // let the pile settle before the first frame
+fitCamera();
+
+let last=performance.now(), acc=0;
+function frame(now){
+  acc+=Math.min(0.1,(now-last)/1000); last=now;
+  let n=0; while(acc>=H && n<3){ physicsStep(); acc-=H; n++; }
+  if(n===3) acc=0;                      // slow phone: drop time rather than spiral
+  if(dirty){ hud(); save(); dirty=false; }
+  syncMeshes(); renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

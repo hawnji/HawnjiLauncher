@@ -1,0 +1,1383 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pocket Orbits Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #060918;
+    --panel: rgba(18, 22, 50, 0.88);
+    --panel-solid: #141836;
+    --line: rgba(140, 160, 255, 0.18);
+    --text: #eef1ff;
+    --muted: #9ba4cc;
+    --cyan: #6cc8ff;
+    --green: #5dffb8;
+    --gold: #ffe15a;
+    --red: #ff6a5c;
+    --btn: #222852;
+    --btn-hi: #2e366b;
+    --font: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; }
+  body { overscroll-behavior: none; }
+  #app {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+    max-width: 640px; margin: 0 auto;
+  }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 0 6px; }
+  .lvl { flex: 1; min-width: 0; }
+  .lvl .num { font-size: 12px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+  .lvl .name { font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .stats b { color: var(--text); font-size: 15px; }
+  .starrow { letter-spacing: 2px; font-size: 15px; }
+  .starrow .on { color: var(--gold); text-shadow: 0 0 8px rgba(255, 225, 90, .6); }
+  .starrow .off { color: #3b4170; }
+  .objective { font-size: 13.5px; color: var(--muted); padding: 0 0 8px; line-height: 1.35; min-height: 26px; }
+  .objective b { color: var(--text); font-weight: 600; }
+  #stage { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #050716; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  #toast {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line); font-size: 14px; line-height: 1.4;
+    opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: none; }
+  #toast.hint { border-color: rgba(255, 225, 90, .45); }
+  #toast .tag { color: var(--gold); font-weight: 700; margin-right: 6px; }
+  #toast.warn .tag { color: var(--red); }
+  #banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--muted); white-space: nowrap; display: none; }
+  #banner.show { display: block; }
+  footer { display: flex; gap: 8px; padding: 10px 0 12px; align-items: stretch; }
+  button { font-family: var(--font); color: var(--text); background: var(--btn); border: 1px solid var(--line); border-radius: 14px;
+    min-height: 52px; font-size: 13px; cursor: pointer; transition: background .15s, transform .08s, opacity .15s; touch-action: manipulation; }
+  button:hover:not(:disabled) { background: var(--btn-hi); }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .tool { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+  .tool .ic { font-size: 19px; line-height: 1; }
+  .tool .lb { font-size: 11px; color: var(--muted); }
+  .tool.on { border-color: rgba(108, 200, 255, .6); }
+  .tool.on .lb { color: var(--cyan); }
+  .primary { flex: 2.1; font-size: 17px; font-weight: 700; letter-spacing: .04em; background: linear-gradient(180deg, #3aa3ff, #2a62e0); border-color: #6cc8ff; box-shadow: 0 4px 18px rgba(58, 140, 255, .35); }
+  .primary:hover:not(:disabled) { background: linear-gradient(180deg, #4cb0ff, #3270f0); }
+  .primary.go { background: linear-gradient(180deg, #33e0a0, #12a874); border-color: #5dffb8; box-shadow: 0 4px 18px rgba(40, 220, 150, .35); }
+  .confirm { flex: 1.5; font-weight: 700; font-size: 15px; background: linear-gradient(180deg, #33e0a0, #12a874); border-color: #5dffb8; }
+  .cancel { flex: .9; font-size: 15px; }
+  .iconbtn { min-height: 40px; min-width: 40px; padding: 0 10px; border-radius: 12px; font-size: 16px; }
+  .hidden { display: none !important; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(4, 6, 18, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .card { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 22px; padding: 22px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+  .card h1 { margin: 0; font-size: 30px; letter-spacing: .02em; }
+  .card h1 span { color: var(--cyan); }
+  .card h2 { margin: 0 0 4px; font-size: 24px; }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 8px 0; }
+  .world { margin: 18px 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .world b { font-size: 16px; }
+  .world small { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .tile { min-height: 74px; padding: 6px 2px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .tile .n { font-size: 20px; font-weight: 700; }
+  .tile .s { font-size: 11px; letter-spacing: 1px; }
+  .tile .s .on { color: var(--gold); }
+  .tile .s .off { color: #3b4170; }
+  .tile.cur { border-color: var(--cyan); }
+  .tile.done { background: #1f2b55; }
+  .row { display: flex; gap: 8px; margin-top: 16px; }
+  .row button { flex: 1; }
+  .small { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.45; }
+  .small label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .bigstars { font-size: 46px; letter-spacing: 6px; text-align: center; margin: 12px 0 4px; }
+  .bigstars span { display: inline-block; color: #343a68; transform: scale(.6); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), color .2s; }
+  .bigstars span.on { color: var(--gold); transform: scale(1); text-shadow: 0 0 18px rgba(255, 225, 90, .7); }
+  .crit { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13.5px; }
+  .crit li { padding: 4px 0; color: var(--muted); }
+  .crit li.ok { color: var(--text); }
+  .crit li::before { content: "○ "; color: #4a5180; }
+  .crit li.ok::before { content: "★ "; color: var(--gold); }
+  .legend { display: grid; grid-template-columns: 22px 1fr; gap: 6px 10px; font-size: 13px; color: var(--muted); margin-top: 12px; align-items: center; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; justify-self: center; }
+  @media (max-width: 380px) { .tool .lb { font-size: 10px; } .grid { gap: 6px; } .card { padding: 18px 14px; } }
+</style>
+
+<div id="app">
+  <header>
+    <button class="iconbtn" id="menuBtn" aria-label="Level select">☰</button>
+    <div class="lvl"><div class="num" id="lvNum">World 1 · Level 1</div><div class="name" id="lvName">First Pull</div></div>
+    <div class="stats"><div class="starrow" id="projStars"></div><div>Moves <b id="moves">0</b></div></div>
+    <button class="iconbtn" id="muteBtn" aria-label="Sound">🔊</button>
+  </header>
+  <div class="objective" id="objective"></div>
+  <div id="stage">
+    <canvas id="cv" aria-label="Game board"></canvas>
+    <div id="banner"></div>
+    <div id="toast"></div>
+  </div>
+  <footer id="barMain">
+    <button class="tool" id="undoBtn"><span class="ic">↶</span><span class="lb">Undo</span></button>
+    <button class="tool" id="resetBtn"><span class="ic">⟲</span><span class="lb">Reset</span></button>
+    <button class="tool" id="hintBtn"><span class="ic">💡</span><span class="lb" id="hintLb">Hint</span></button>
+    <button class="tool on" id="pathBtn"><span class="ic">⋯</span><span class="lb">Path</span></button>
+    <button class="primary" id="launchBtn">LAUNCH</button>
+  </footer>
+  <footer id="barPlace" class="hidden">
+    <button class="cancel" id="cancelBtn">✕ Cancel</button>
+    <button class="confirm" id="confirmBtn">✓ Place beacon</button>
+  </footer>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <h1>Pocket <span>Orbits</span></h1>
+    <p>Bend each planet into its target by moving gravity beacons. Watch the dotted path, then launch. Fewer moves earn more stars.</p>
+    <div class="world"><b id="worldName">World 1 · First Light</b><small id="worldStars">0 / 30 ★</small></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span class="dot" style="background:radial-gradient(circle at 35% 35%,#e8f8ff,#6cc8ff 45%,#1a4c8a)"></span><span>Beacon: drag it inside its dashed area</span>
+      <span class="dot" style="background:radial-gradient(circle,#fff6d8,#ffb341 55%,#a8420e)"></span><span>Star: pulls hard, and burns anything that touches it</span>
+      <span class="dot" style="border:2px solid #5dffb8"></span><span>Dock, ring or waypoint: the targets to reach</span>
+    </div>
+    <div class="small">
+      <label><input type="checkbox" id="unlockAll"> Unlock every level (test mode)</label><br>
+      Keys: drag with mouse · Space launch · Enter place · Esc cancel · Z undo · R reset · H hint<br>
+      Browser test build of the Unity game. The simulation is a direct port of the C# core.
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="result">
+  <div class="card" style="text-align:center">
+    <h2 id="resTitle">Docked!</h2>
+    <div class="bigstars" id="resStars"><span>★</span><span>★</span><span>★</span></div>
+    <p id="resText"></p>
+    <ul class="crit" id="resCrit" style="text-align:left"></ul>
+    <div class="row" id="resRow"></div>
+  </div>
+</div>
+
+<script>
+// ---- Pocket Orbits core: a line-for-line port of Assets/Game/Scripts/Core (C#) ----
+var PO = (function () {
+  'use strict';
+  var Status = { Free: 0, Docked: 1, Orbiting: 2, Destroyed: 3, Escaped: 4 };
+  var Ev = { TargetCaptured: 0, Crashed: 1, HitHazard: 2, Collided: 3, Escaped: 4, Waypoint: 5 };
+  var GS = { Ready: 1, Selecting: 2, Previewing: 3, Simulating: 4, Completed: 5, Failed: 6, Paused: 7 };
+  var Reason = { None: 0, CrashedIntoStar: 1, HitAsteroid: 2, PlanetsCollided: 3, Escaped: 4, TimedOut: 5, Stuck: 6, FellIntoBlackHole: 7 };
+  var ReasonText = ['', 'The planet crashed into a gravity source.', 'The planet hit an asteroid.', 'Two planets collided.',
+    'The planet drifted out of the system.', 'The planet never settled into a target.',
+    'No planet is left to reach the remaining targets.', 'The planet fell into a black hole.'];
+
+  function norm(s) { return String(s || '').replace(/[-_]/g, '').toLowerCase(); }
+  function num(o, k, d) { return o && typeof o[k] === 'number' ? o[k] : d; }
+  function vec(a) { return a ? { x: a[0], y: a[1] } : { x: 0, y: 0 }; }
+  function rect(a) { return { minX: Math.min(a[0], a[2]), minY: Math.min(a[1], a[3]), maxX: Math.max(a[0], a[2]), maxY: Math.max(a[1], a[3]) }; }
+
+  // LevelJson.Read: same defaults as the C# parser.
+  function parseLevel(d) {
+    var L = {
+      id: d.id, world: d.world || 1, number: d.number || 1, name: d.name || '', teaches: d.teaches || '',
+      objective: d.objective || 'Guide every planet to its target.',
+      turnDuration: num(d, 'turnDuration', 0), previewDuration: num(d, 'previewDuration', 8),
+      maxMoves: num(d, 'maxMoves', 0), previewEnabled: d.previewEnabled !== false,
+      bounds: d.bounds ? rect(d.bounds) : rect([-4.5, -8, 4.5, 8]),
+      c: { gravity: 1, softening: 0.35, dt: 1 / 120, maxSpeed: 9, maxDuration: 40, margin: 0.75 },
+      planets: [], sources: [], hazards: [], targets: [], hints: [], solution: [],
+      stars: { two: 2, three: 1, noHint: true }
+    };
+    var c = d.constants;
+    if (c) {
+      L.c.gravity = num(c, 'gravity', L.c.gravity); L.c.softening = num(c, 'softening', L.c.softening);
+      L.c.dt = num(c, 'timeStep', L.c.dt); L.c.maxSpeed = num(c, 'maxSpeed', L.c.maxSpeed);
+      L.c.maxDuration = num(c, 'maxDuration', L.c.maxDuration); L.c.margin = num(c, 'outOfBoundsMargin', L.c.margin);
+    }
+    L.c.maxSteps = Math.ceil(L.c.maxDuration / L.c.dt);
+    (d.planets || []).forEach(function (p) {
+      L.planets.push({ id: p.id, pos: vec(p.pos), vel: vec(p.vel), radius: num(p, 'radius', 0.35), style: p.style || 'terra' });
+    });
+    (d.sources || []).forEach(function (s) {
+      var kind = norm(s.kind || 'beacon');
+      var mob = norm(s.mobility || 'fixed');
+      var src = {
+        id: s.id, kind: kind, pos: vec(s.pos), strength: num(s, 'strength', 4),
+        mobility: kind === 'beacon' ? mob : 'fixed', costsMove: s.costsMove !== false, uses: num(s, 'uses', 1),
+        radius: num(s, 'radius', kind === 'star' ? 0.6 : kind === 'blackhole' ? 0.45 : 0.25), regions: []
+      };
+      (s.regions || []).forEach(function (r) {
+        if (r.circle) src.regions.push({ circle: true, x: r.circle[0], y: r.circle[1], r: r.circle[2] });
+        else src.regions.push({ circle: false, rect: rect(r.rect) });
+      });
+      src.movable = src.kind === 'beacon' && src.mobility !== 'fixed';
+      L.sources.push(src);
+    });
+    (d.hazards || []).forEach(function (h) { L.hazards.push({ id: h.id, pos: vec(h.pos), radius: num(h, 'radius', 0.4) }); });
+    (d.targets || []).forEach(function (t) {
+      var kind = norm(t.kind || 'dock');
+      var ring = kind === 'orbitring', way = kind === 'waypoint';
+      L.targets.push({
+        id: t.id, kind: kind, pos: vec(t.pos), center: t.center || null,
+        radius: num(t, 'radius', ring ? 2.0 : way ? 0.5 : 0.8), tolerance: num(t, 'tolerance', 0.3),
+        captureSpeed: num(t, 'captureSpeed', ring ? 0.6 : 1.6), dwell: num(t, 'dwell', ring ? 0.6 : 0.35),
+        drag: num(t, 'drag', way ? 0 : 4.0), order: num(t, 'order', 0), planet: t.planet || null
+      });
+    });
+    if (d.stars) {
+      L.stars.two = num(d.stars, 'twoStarMoves', 2); L.stars.three = num(d.stars, 'threeStarMoves', 1);
+      L.stars.noHint = d.stars.threeStarRequiresNoHint !== false;
+    }
+    (d.hints || []).forEach(function (h) {
+      L.hints.push({ text: h.text || '', focus: h.focus || null, area: h.area || null, reveals: !!h.revealsSolution });
+    });
+    ((d.solution && d.solution.actions) || []).forEach(function (a) {
+      if (norm(a.type) === 'launch') L.solution.push({ launch: true });
+      else L.solution.push({ launch: false, beacon: a.beacon, pos: vec(a.pos) });
+    });
+    return L;
+  }
+
+  function indexOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }
+
+  // LevelFactory.CreateInitialState
+  function initialState(L) {
+    return {
+      bounds: L.bounds, time: 0, step: 0,
+      planets: L.planets.map(function (p) {
+        return { id: p.id, px: p.pos.x, py: p.pos.y, vx: p.vel.x, vy: p.vel.y, radius: p.radius, status: Status.Free,
+          captured: -1, angle: 0, omega: 0, cause: 0, other: -1 };
+      }),
+      sources: L.sources.map(function (s) {
+        return { id: s.id, kind: s.kind, px: s.pos.x, py: s.pos.y, strength: s.strength, radius: s.radius,
+          mobility: s.mobility, costsMove: s.costsMove, uses: s.mobility === 'limiteduse' ? s.uses : Infinity };
+      }),
+      hazards: L.hazards.map(function (h) { return { id: h.id, px: h.pos.x, py: h.pos.y, radius: h.radius }; }),
+      targets: L.targets.map(function (t) {
+        return { id: t.id, kind: t.kind, cx: t.pos.x, cy: t.pos.y, centerSource: t.center ? indexOf(L.sources, t.center) : -1,
+          radius: t.radius, tolerance: t.tolerance, captureSpeed: t.captureSpeed, dwellTime: t.dwell, drag: t.drag,
+          order: t.order, requiredPlanet: t.planet ? indexOf(L.planets, t.planet) : -1,
+          captured: false, capturedBy: -1, dwellPlanet: -1, dwell: 0 };
+      })
+    };
+  }
+
+  function cloneArr(a) { var r = new Array(a.length); for (var i = 0; i < a.length; i++) r[i] = Object.assign({}, a[i]); return r; }
+  function clone(s) {
+    return { bounds: s.bounds, time: s.time, step: s.step, planets: cloneArr(s.planets), sources: cloneArr(s.sources),
+      hazards: cloneArr(s.hazards), targets: cloneArr(s.targets) };
+  }
+  function copyInto(dst, s) {
+    dst.bounds = s.bounds; dst.time = s.time; dst.step = s.step; dst.planets = cloneArr(s.planets);
+    dst.sources = cloneArr(s.sources); dst.hazards = cloneArr(s.hazards); dst.targets = cloneArr(s.targets);
+  }
+
+  function isAlive(p) { return p.status !== Status.Destroyed && p.status !== Status.Escaped; }
+  function targetCenter(s, i) {
+    var t = s.targets[i];
+    if (t.centerSource >= 0) { var src = s.sources[t.centerSource]; return { x: src.px, y: src.py }; }
+    return { x: t.cx, y: t.cy };
+  }
+  function allCaptured(s) { for (var i = 0; i < s.targets.length; i++) if (!s.targets[i].captured) return false; return true; }
+  function capturedCount(s) { var n = 0; for (var i = 0; i < s.targets.length; i++) if (s.targets[i].captured) n++; return n; }
+  function anyFree(s) { for (var i = 0; i < s.planets.length; i++) if (s.planets[i].status === Status.Free) return true; return false; }
+
+  function targetAccepting(s, ti) {
+    var t = s.targets[ti];
+    if (t.captured) return false;
+    for (var i = 0; i < s.targets.length; i++) {
+      if (i === ti) continue;
+      if (s.targets[i].order < t.order && !s.targets[i].captured) return false;
+    }
+    return true;
+  }
+  function planetAllowed(t, i) { return t.requiredPlanet < 0 || t.requiredPlanet === i; }
+
+  // GravitySimulation.Step
+  function step(s, c, events) {
+    var dt = c.dt, planets = s.planets, i, k;
+    var eps2 = c.softening * c.softening;
+    for (i = 0; i < planets.length; i++) {
+      var pl = planets[i];
+      if (pl.status !== Status.Free) continue;
+      var px = pl.px, py = pl.py, ax = 0, ay = 0;
+      for (k = 0; k < s.sources.length; k++) {
+        var dx = s.sources[k].px - px, dy = s.sources[k].py - py;
+        var d2 = dx * dx + dy * dy + eps2;
+        var inv = c.gravity * s.sources[k].strength / (d2 * Math.sqrt(d2));
+        ax += dx * inv; ay += dy * inv;
+      }
+      var vx = pl.vx + ax * dt, vy = pl.vy + ay * dt;
+      var v = applyFields(s, i, px, py, vx, vy, dt);
+      vx = v[0]; vy = v[1];
+      var sq = vx * vx + vy * vy, max = c.maxSpeed;
+      if (!(sq <= max * max || sq <= 0)) { var sc = max / Math.sqrt(sq); vx = vx * sc; vy = vy * sc; }
+      pl.vx = vx; pl.vy = vy;
+      pl.px = px + vx * dt; pl.py = py + vy * dt;
+    }
+    for (i = 0; i < planets.length; i++) {
+      var o = planets[i];
+      if (o.status !== Status.Orbiting) continue;
+      var ce = targetCenter(s, o.captured), r = s.targets[o.captured].radius;
+      var angle = o.angle + o.omega * dt;
+      if (angle > Math.PI) angle -= 2 * Math.PI; else if (angle < -Math.PI) angle += 2 * Math.PI;
+      o.angle = angle;
+      var cx = Math.cos(angle), sy = Math.sin(angle);
+      o.px = ce.x + cx * r; o.py = ce.y + sy * r;
+      var w = r * o.omega;
+      o.vx = -sy * w; o.vy = cx * w;
+    }
+    var b = s.bounds, m = c.margin;
+    for (i = 0; i < planets.length; i++) {
+      var q = planets[i];
+      if (q.status !== Status.Free) continue;
+      var rad = q.radius, dead = false, rr, ex, ey;
+      for (k = 0; k < s.sources.length && !dead; k++) {
+        rr = rad + s.sources[k].radius; ex = q.px - s.sources[k].px; ey = q.py - s.sources[k].py;
+        if (ex * ex + ey * ey < rr * rr) { kill(s, i, Status.Destroyed, Ev.Crashed, k, events); dead = true; }
+      }
+      for (k = 0; k < s.hazards.length && !dead; k++) {
+        rr = rad + s.hazards[k].radius; ex = q.px - s.hazards[k].px; ey = q.py - s.hazards[k].py;
+        if (ex * ex + ey * ey < rr * rr) { kill(s, i, Status.Destroyed, Ev.HitHazard, k, events); dead = true; }
+      }
+      for (k = 0; k < planets.length && !dead; k++) {
+        if (k === i || !isAlive(planets[k])) continue;
+        rr = rad + planets[k].radius; ex = q.px - planets[k].px; ey = q.py - planets[k].py;
+        if (ex * ex + ey * ey < rr * rr) {
+          kill(s, i, Status.Destroyed, Ev.Collided, k, events);
+          kill(s, k, Status.Destroyed, Ev.Collided, i, events);
+          dead = true;
+        }
+      }
+      if (!dead && !(q.px >= b.minX - m && q.px <= b.maxX + m && q.py >= b.minY - m && q.py <= b.maxY + m))
+        kill(s, i, Status.Escaped, Ev.Escaped, -1, events);
+    }
+    for (var t = 0; t < s.targets.length; t++) {
+      if (!targetAccepting(s, t)) continue;
+      evaluateTarget(s, t, dt, events);
+    }
+    s.step++;
+    s.time = s.step * dt;
+  }
+
+  function kill(s, i, status, type, other, events) {
+    var p = s.planets[i];
+    if (!isAlive(p)) return;
+    p.status = status; p.vx = 0; p.vy = 0; p.cause = type; p.other = other;
+    if (events) events.push({ type: type, planet: i, other: other, time: s.time, x: p.px, y: p.py });
+  }
+
+  function applyFields(s, planet, px, py, vx, vy, dt) {
+    for (var t = 0; t < s.targets.length; t++) {
+      var tg = s.targets[t];
+      if (tg.drag <= 0 || tg.kind === 'waypoint') continue;
+      if (!planetAllowed(tg, planet) || !targetAccepting(s, t)) continue;
+      var c = targetCenter(s, t), dx = px - c.x, dy = py - c.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var damp = Math.exp(-tg.drag * dt);
+      if (tg.kind === 'dock') {
+        if (dist <= tg.radius) { vx = vx * damp; vy = vy * damp; }
+      } else if (tg.kind === 'orbitring') {
+        if (Math.abs(dist - tg.radius) <= tg.tolerance && dist > 1e-9) {
+          var nx = dx / dist, ny = dy / dist;
+          var vr = vx * nx + vy * ny, f = vr * (1 - damp);
+          vx = vx - nx * f; vy = vy - ny * f;
+        }
+      }
+    }
+    return [vx, vy];
+  }
+
+  function evaluateTarget(s, t, dt, events) {
+    var tg = s.targets[t], c = targetCenter(s, t), best = -1;
+    for (var i = 0; i < s.planets.length; i++) {
+      var p = s.planets[i];
+      if (p.status !== Status.Free || !planetAllowed(tg, i)) continue;
+      var dx = p.px - c.x, dy = p.py - c.y, dist = Math.sqrt(dx * dx + dy * dy), ok;
+      if (tg.kind === 'dock') ok = dist <= tg.radius && Math.sqrt(p.vx * p.vx + p.vy * p.vy) <= tg.captureSpeed;
+      else if (tg.kind === 'orbitring') ok = Math.abs(dist - tg.radius) <= tg.tolerance && dist > 1e-9 &&
+        Math.abs(p.vx * (dx / dist) + p.vy * (dy / dist)) <= tg.captureSpeed;
+      else ok = dist <= tg.radius + p.radius;
+      if (!ok) continue;
+      if (best < 0 || i === tg.dwellPlanet) best = i;
+    }
+    if (best < 0) { tg.dwell = 0; tg.dwellPlanet = -1; return; }
+    if (best !== tg.dwellPlanet) { tg.dwellPlanet = best; tg.dwell = 0; }
+    tg.dwell += dt;
+    if (tg.kind !== 'waypoint' && tg.dwell + 1e-9 < tg.dwellTime) return;
+
+    tg.captured = true; tg.capturedBy = best;
+    var pl = s.planets[best];
+    if (tg.kind === 'dock') {
+      pl.status = Status.Docked; pl.captured = t; pl.px = c.x; pl.py = c.y; pl.vx = 0; pl.vy = 0;
+      if (events) events.push({ type: Ev.TargetCaptured, planet: best, other: t, time: s.time, x: c.x, y: c.y });
+    } else if (tg.kind === 'orbitring') {
+      var rx = pl.px - c.x, ry = pl.py - c.y, len = Math.sqrt(rx * rx + ry * ry);
+      var nx = len > 1e-12 ? rx / len : 0, ny = len > 1e-12 ? ry / len : 0;
+      var tangential = nx * pl.vy - ny * pl.vx;
+      var speed = Math.abs(tangential) < 0.5 ? 0.5 * (tangential < 0 ? -1 : 1) : tangential;
+      pl.status = Status.Orbiting; pl.captured = t;
+      pl.angle = Math.atan2(ry, rx); pl.omega = speed / tg.radius;
+      var cs = Math.cos(pl.angle), sn = Math.sin(pl.angle);
+      pl.px = c.x + cs * tg.radius; pl.py = c.y + sn * tg.radius;
+      pl.vx = -sn * speed; pl.vy = cs * speed;
+      if (events) events.push({ type: Ev.TargetCaptured, planet: best, other: t, time: s.time, x: pl.px, y: pl.py });
+    } else if (events) {
+      events.push({ type: Ev.Waypoint, planet: best, other: t, time: s.time, x: pl.px, y: pl.py });
+    }
+    tg.dwell = 0; tg.dwellPlanet = -1;
+  }
+
+  // PuzzleRules.Evaluate
+  function reasonFor(type, other, s) {
+    if (type === Ev.Crashed) return other >= 0 && other < s.sources.length && s.sources[other].kind === 'blackhole' ? Reason.FellIntoBlackHole : Reason.CrashedIntoStar;
+    if (type === Ev.HitHazard) return Reason.HitAsteroid;
+    if (type === Ev.Collided) return Reason.PlanetsCollided;
+    if (type === Ev.Escaped) return Reason.Escaped;
+    return Reason.None;
+  }
+  function evaluate(L, s) {
+    for (var i = 0; i < s.planets.length; i++) {
+      var p = s.planets[i];
+      if (!isAlive(p)) return { kind: 'fail', reason: reasonFor(p.cause, p.other, s), planet: i };
+    }
+    if (allCaptured(s)) return { kind: 'success', reason: 0, planet: -1 };
+    if (!anyFree(s)) return { kind: 'fail', reason: Reason.Stuck, planet: -1 };
+    if (s.step >= L.c.maxSteps) return { kind: 'fail', reason: Reason.TimedOut, planet: -1 };
+    return { kind: 'progress', reason: 0, planet: -1 };
+  }
+
+  function starsFor(cr, completed, moves, hint) {
+    if (!completed) return 0;
+    var st = 1;
+    if (moves <= cr.two) st = 2;
+    if (st === 2 && moves <= cr.three && !(cr.noHint && hint)) st = 3;
+    return st;
+  }
+
+  // TrajectoryPredictor.Predict
+  function predict(live, c, srcOverride, ox, oy, duration, every) {
+    var s = clone(live);
+    if (srcOverride >= 0 && srcOverride < s.sources.length) { s.sources[srcOverride].px = ox; s.sources[srcOverride].py = oy; }
+    var paths = s.planets.map(function () { return []; }), events = [], all = [];
+    function sample() { for (var i = 0; i < s.planets.length; i++) paths[i].push(s.planets[i].px, s.planets[i].py, s.planets[i].status); }
+    sample();
+    var steps = Math.ceil(duration / c.dt), end = 'duration', n;
+    every = every < 1 ? 1 : every;
+    for (n = 1; n <= steps; n++) {
+      events.length = 0;
+      step(s, c, events);
+      for (var e0 = 0; e0 < events.length; e0++) all.push(events[e0]);
+      var e = null;
+      for (var j = 0; j < events.length; j++) {
+        var ty = events[j].type;
+        if (ty === Ev.Escaped) e = 'escaped';
+        else if (ty === Ev.Crashed || ty === Ev.HitHazard || ty === Ev.Collided) e = 'destroyed';
+      }
+      if (e === null && allCaptured(s)) e = 'captured';
+      if (e === null && !anyFree(s)) e = 'nofree';
+      if (e !== null || n % every === 0 || n === steps) sample();
+      if (e !== null) { end = e; break; }
+    }
+    return { paths: paths, events: all, end: end, steps: Math.min(n, steps), state: s };
+  }
+
+  // PlacementRules.Evaluate
+  var Clearance = 0.15;
+  function place(L, s, si, x, y) {
+    var def = L.sources[si];
+    if (!def.movable) return { x: s.sources[si].px, y: s.sources[si].py, valid: false, issue: 'fixed' };
+    var px = x, py = y, clamped = false, i;
+    if (def.regions.length > 0) {
+      var inside = false;
+      for (i = 0; i < def.regions.length; i++) if (regionContains(def.regions[i], x, y)) { inside = true; break; }
+      if (!inside) {
+        var best = Infinity;
+        for (i = 0; i < def.regions.length; i++) {
+          var cp = regionClosest(def.regions[i], x, y), dx = cp.x - x, dy = cp.y - y, d = dx * dx + dy * dy;
+          if (d < best) { best = d; px = cp.x; py = cp.y; }
+        }
+        clamped = true;
+      }
+    } else {
+      var b = L.bounds;
+      px = Math.max(b.minX, Math.min(b.maxX, x)); py = Math.max(b.minY, Math.min(b.maxY, y));
+      clamped = px !== x || py !== y;
+    }
+    var r0 = s.sources[si].radius;
+    function hit(ox, oy, r) { var rr = r0 + r + Clearance, ex = px - ox, ey = py - oy; return ex * ex + ey * ey < rr * rr; }
+    for (i = 0; i < s.planets.length; i++) if (isAlive(s.planets[i]) && hit(s.planets[i].px, s.planets[i].py, s.planets[i].radius)) return { x: px, y: py, valid: false, issue: 'overlap', clamped: clamped };
+    for (i = 0; i < s.sources.length; i++) if (i !== si && hit(s.sources[i].px, s.sources[i].py, s.sources[i].radius)) return { x: px, y: py, valid: false, issue: 'overlap', clamped: clamped };
+    for (i = 0; i < s.hazards.length; i++) if (hit(s.hazards[i].px, s.hazards[i].py, s.hazards[i].radius)) return { x: px, y: py, valid: false, issue: 'overlap', clamped: clamped };
+    return { x: px, y: py, valid: true, issue: null, clamped: clamped };
+  }
+  function regionContains(r, x, y) {
+    if (r.circle) { var dx = x - r.x, dy = y - r.y; return dx * dx + dy * dy <= r.r * r.r; }
+    return x >= r.rect.minX && x <= r.rect.maxX && y >= r.rect.minY && y <= r.rect.maxY;
+  }
+  function regionClosest(r, x, y) {
+    if (!r.circle) return { x: Math.max(r.rect.minX, Math.min(r.rect.maxX, x)), y: Math.max(r.rect.minY, Math.min(r.rect.maxY, y)) };
+    var dx = x - r.x, dy = y - r.y, len = Math.sqrt(dx * dx + dy * dy);
+    if (len <= r.r) return { x: x, y: y };
+    return { x: r.x + dx * (r.r / len), y: r.y + dy * (r.r / len) };
+  }
+
+  // PuzzleSession
+  function Session(L) {
+    this.L = L; this.c = L.c; this.s = initialState(L); this.history = [];
+    this.state = GS.Ready; this.moves = 0; this.launches = 0; this.hintUsed = false; this.hintsRevealed = 0;
+    this.outcome = { kind: 'progress', reason: 0, planet: -1 };
+    this.selected = -1; this.pending = null; this.acc = 0; this.segmentEnd = 0; this.before = 0;
+    this.maxStepsPerAdvance = 240; this.onEvent = null; this.onState = null;
+  }
+  var SP = Session.prototype;
+  SP.set = function (n) { if (n === this.state) return; var p = this.state; this.state = n; if (this.onState) this.onState(p, n); };
+  SP.isDragging = function () { return this.state === GS.Selecting || this.state === GS.Previewing; };
+  SP.hasMoveLimit = function () { return this.L.maxMoves > 0; };
+  SP.movesRemaining = function () { return this.hasMoveLimit() ? Math.max(0, this.L.maxMoves - this.moves) : Infinity; };
+  SP.stars = function () { return this.state === GS.Completed ? starsFor(this.L.stars, true, this.moves, this.hintUsed) : 0; };
+  SP.projectedStars = function () { return starsFor(this.L.stars, true, this.moves, this.hintUsed); };
+  SP.canUndo = function () {
+    return this.history.length > 0 && (this.state === GS.Ready || this.state === GS.Failed || this.state === GS.Simulating || this.isDragging());
+  };
+  SP.canEdit = function (i) {
+    if (this.state !== GS.Ready) return 'state';
+    if (i < 0 || i >= this.L.sources.length || !this.L.sources[i].movable) return 'fixed';
+    var src = this.s.sources[i];
+    if (src.mobility === 'limiteduse' && src.uses <= 0) return 'nouses';
+    if (src.costsMove && this.hasMoveLimit() && this.moves >= this.L.maxMoves) return 'nomoves';
+    return null;
+  };
+  SP.select = function (i) {
+    var why = this.canEdit(i);
+    if (why) return why;
+    this.selected = i;
+    this.pending = { x: this.s.sources[i].px, y: this.s.sources[i].py, valid: true, issue: null, clamped: false };
+    this.set(GS.Selecting);
+    return null;
+  };
+  SP.drag = function (x, y) {
+    if (!this.isDragging()) return { valid: false, issue: 'fixed' };
+    var r = place(this.L, this.s, this.selected, x, y);
+    this.pending = r;
+    this.set(GS.Previewing);
+    return r;
+  };
+  SP.confirm = function () {
+    if (!this.isDragging()) return false;
+    var i = this.selected, src = this.s.sources[i];
+    if (!this.pending.valid) return false;
+    if (this.pending.x === src.px && this.pending.y === src.py) { this.cancel(); return true; }
+    this.history.push({ s: clone(this.s), moves: this.moves });
+    src.px = this.pending.x; src.py = this.pending.y;
+    if (src.mobility === 'limiteduse') src.uses--;
+    if (src.costsMove) this.moves++;
+    this.selected = -1;
+    this.set(GS.Ready);
+    return true;
+  };
+  SP.cancel = function () { if (!this.isDragging()) return; this.selected = -1; this.set(GS.Ready); };
+  SP.launch = function () {
+    if (this.state !== GS.Ready) return false;
+    this.history.push({ s: clone(this.s), moves: this.moves });
+    this.launches++; this.acc = 0;
+    var turn = this.L.turnDuration > 0 ? Math.round(this.L.turnDuration / this.c.dt) : Infinity;
+    this.segmentEnd = Math.min(this.s.step + turn, this.c.maxSteps);
+    this.outcome = { kind: 'progress', reason: 0, planet: -1 };
+    this.set(GS.Simulating);
+    return true;
+  };
+  SP.advance = function (dtReal, speed) {
+    if (this.state !== GS.Simulating) return 0;
+    this.acc += Math.max(0, dtReal) * (speed || 1);
+    var n = 0;
+    while (this.acc >= this.c.dt && n < this.maxStepsPerAdvance && this.state === GS.Simulating) {
+      this.acc -= this.c.dt; this.stepOnce(); n++;
+    }
+    if (n >= this.maxStepsPerAdvance) this.acc = 0;
+    return n;
+  };
+  SP.stepOnce = function () {
+    if (this.state !== GS.Simulating) return;
+    var ev = [];
+    step(this.s, this.c, ev);
+    if (this.onEvent) for (var i = 0; i < ev.length; i++) this.onEvent(ev[i]);
+    var o = evaluate(this.L, this.s);
+    if (o.kind === 'success') { this.outcome = o; this.set(GS.Completed); }
+    else if (o.kind === 'fail') { this.outcome = o; this.set(GS.Failed); }
+    else if (this.s.step >= this.segmentEnd) this.set(GS.Ready);
+  };
+  SP.runToEnd = function () { while (this.state === GS.Simulating) this.stepOnce(); };
+  SP.undo = function () {
+    if (this.isDragging()) this.cancel();
+    if (this.state !== GS.Ready && this.state !== GS.Failed && this.state !== GS.Simulating) return false;
+    var h = this.history.pop();
+    if (!h) return false;
+    copyInto(this.s, h.s); this.moves = h.moves;
+    this.outcome = { kind: 'progress', reason: 0, planet: -1 }; this.acc = 0;
+    this.set(GS.Ready);
+    return true;
+  };
+  SP.reset = function () {
+    if (this.isDragging()) this.cancel();
+    copyInto(this.s, initialState(this.L));
+    this.history = []; this.moves = 0; this.launches = 0; this.acc = 0; this.selected = -1;
+    this.outcome = { kind: 'progress', reason: 0, planet: -1 };
+    this.set(GS.Ready);
+  };
+  SP.pause = function () { if (this.state === GS.Paused) return; if (this.isDragging()) this.cancel(); this.before = this.state; this.set(GS.Paused); };
+  SP.resume = function () { if (this.state !== GS.Paused) return; this.set(this.before); };
+  SP.hasMoreHints = function () { return this.hintsRevealed < this.L.hints.length; };
+  SP.revealHint = function () {
+    if (this.state === GS.Completed || this.state === GS.Simulating || this.state === GS.Paused) return null;
+    if (!this.hasMoreHints()) return null;
+    this.hintUsed = true;
+    return this.L.hints[this.hintsRevealed++];
+  };
+  SP.currentHint = function () { return this.hintsRevealed > 0 ? this.L.hints[this.hintsRevealed - 1] : null; };
+  SP.previewAvailable = function () { return this.L.previewEnabled && (this.state === GS.Ready || this.isDragging()); };
+  SP.predict = function (every) {
+    var src = this.isDragging() ? this.selected : -1;
+    var remaining = this.L.turnDuration > 0 ? Math.min(this.L.previewDuration, this.c.maxDuration - this.s.time) : this.L.previewDuration;
+    var pp = this.pending || { x: 0, y: 0 };
+    return predict(this.s, this.c, src, pp.x, pp.y, Math.max(0, remaining), every || 4);
+  };
+
+  return { Status: Status, Ev: Ev, GS: GS, Reason: Reason, ReasonText: ReasonText, parseLevel: parseLevel,
+    initialState: initialState, step: step, evaluate: evaluate, predict: predict, place: place, starsFor: starsFor,
+    Session: Session, targetCenter: targetCenter, targetAccepting: targetAccepting, capturedCount: capturedCount,
+    regionContains: regionContains, isAlive: isAlive };
+})();
+
+var LEVEL_DATA = [{"id":"w1-01","world":1,"number":1,"name":"First Pull","difficulty":1,"teaches":"Gravity bends a planet's path. Drag the beacon, watch the preview, launch.","objective":"Drag the beacon so the planet bends into the dock.","bounds":[-4.5,-8,4.5,8],"previewDuration":8,"maxMoves":0,"planets":[{"id":"p1","pos":[-2.5,-6],"vel":[0,2.4],"radius":0.35,"style":"terra"}],"sources":[{"id":"b1","kind":"beacon","pos":[3,-4],"strength":4,"mobility":"movable","costsMove":true,"regions":[{"rect":[-1.5,-4.5,3.5,1.5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[2,3],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":2,"threeStarMoves":1},"hints":[{"text":"The glowing beacon pulls the planet towards it.","focus":"b1"},{"text":"Put the beacon close to the right of the planet's path.","focus":"b1","area":[-0.9,-1.5,0.9]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-1.3,-1.5]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-02","world":1,"number":2,"name":"Hard Turn","difficulty":1,"teaches":"The closer the beacon, the harder it pulls and the sharper the turn.","objective":"Pull the planet into a sharp turn towards the dock.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[2.5,-6.5],"vel":[0,2.6],"radius":0.35,"style":"ice"}],"sources":[{"id":"b1","kind":"beacon","pos":[3.5,5.5],"strength":5,"mobility":"movable","regions":[{"rect":[-3.5,-3,3.5,6]}]}],"targets":[{"id":"t1","kind":"dock","pos":[-3,3.5],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":2,"threeStarMoves":1},"hints":[{"text":"The beacon is the only thing you can move. Closer means a stronger pull.","focus":"b1"},{"text":"Pull the planet left early, just after it starts moving.","focus":"b1","area":[0.6,-2.6,1.0]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[0.6,-2.8]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-03","world":1,"number":3,"name":"Mind the Sun","difficulty":2,"teaches":"Stars pull too, but they cannot be moved, and touching one destroys the planet.","objective":"Steer around the sun and into the dock.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[-1.0,-6.5],"vel":[0.3,2.4],"radius":0.35,"style":"terra"}],"sources":[{"id":"sun","kind":"star","pos":[0,0.5],"strength":4,"radius":0.7},{"id":"b1","kind":"beacon","pos":[-3.2,-5],"strength":4,"mobility":"movable","regions":[{"rect":[-4,-5.5,4,-2]},{"rect":[-4,3,4,6.5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[2.0,5.5],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":2,"threeStarMoves":1},"hints":[{"text":"The sun is fixed and its pull is always on. Do not let the planet touch it.","focus":"sun"},{"text":"Use the lower area: push the planet's path to the right of the sun.","focus":"b1","area":[1.2,-3.2,1.0]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[1.3,-3.2]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-04","world":1,"number":4,"name":"Into Orbit","difficulty":2,"teaches":"Orbit rings catch a planet that slides in alongside them, not one that crashes straight through.","objective":"Settle the planet into the glowing orbit around the sun.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[-3.9,-6.5],"vel":[0,2.6],"radius":0.3,"style":"moon"}],"sources":[{"id":"sun","kind":"star","pos":[1.2,2.5],"strength":3,"radius":0.7},{"id":"b1","kind":"beacon","pos":[3.5,-6],"strength":4,"mobility":"movable","regions":[{"rect":[-4,-6.5,4,-2.5]}]}],"targets":[{"id":"ring","kind":"orbit-ring","center":"sun","radius":2.2,"tolerance":0.35,"captureSpeed":0.5,"dwell":0.6,"drag":4}],"stars":{"twoStarMoves":2,"threeStarMoves":1},"hints":[{"text":"An orbit ring only catches a planet that slides along it, not one cutting across.","focus":"ring"},{"text":"Bend the planet towards the sun early so it meets the ring side-on.","focus":"b1","area":[-2.6,-4.4,1.0]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-2.8,-4.4]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-05","world":1,"number":5,"name":"One Shot","difficulty":2,"teaches":"Move limits: only one move is allowed, so choose which beacon to move.","objective":"You have one move. Clear a path to the dock.","bounds":[-4.5,-8,4.5,8],"maxMoves":1,"planets":[{"id":"p1","pos":[0,-6.5],"vel":[0,2.4],"radius":0.35,"style":"lava"}],"sources":[{"id":"b1","kind":"beacon","pos":[0,-1.5],"strength":4,"mobility":"movable","regions":[{"rect":[-3.5,-3,3.5,0]}]},{"id":"b2","kind":"beacon","pos":[-3,5],"strength":4,"mobility":"movable","regions":[{"rect":[-3.5,2,3.5,6.5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[2.5,4.5],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":1,"threeStarMoves":1},"hints":[{"text":"Only one move is allowed. Which beacon is in the way?","focus":"b1"},{"text":"Move the lower beacon to the right so it clears the path and bends it.","focus":"b1","area":[1.8,-0.6,1.0]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[1.6,-0.3]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-06","world":1,"number":6,"name":"Two Hands","difficulty":3,"teaches":"Two beacons can work together: one bends the path out, the other bends it back.","objective":"Use both beacons to curve around the sun.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[-2.5,-6.5],"vel":[0,2.4],"radius":0.35,"style":"gas"}],"sources":[{"id":"sun","kind":"star","pos":[-2.5,0],"strength":2,"radius":0.7},{"id":"b1","kind":"beacon","pos":[3.5,-6],"strength":4,"mobility":"movable","regions":[{"rect":[-1,-6.5,4,-2.5]}]},{"id":"b2","kind":"beacon","pos":[3.5,6],"strength":4,"mobility":"movable","regions":[{"rect":[-4,2.5,4,6.5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[-2.5,4.5],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":3,"threeStarMoves":2},"hints":[{"text":"Go around the sun on the right, then come back left.","focus":"sun"},{"text":"The lower beacon starts the curve right; the upper one pulls it back left.","focus":"b1","area":[-0.25,-6.0,0.8]},{"text":"Place both beacons at the marked spots, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-0.25,-6.25]},{"type":"place","beacon":"b2","pos":[-3.25,3]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-07","world":1,"number":7,"name":"Waypoint","difficulty":3,"teaches":"Sequential objectives: touch the numbered waypoint first, then dock.","objective":"Pass through waypoint 1, then reach the dock.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[-2.5,-6.5],"vel":[0,2.4],"radius":0.35,"style":"terra"}],"sources":[{"id":"b1","kind":"beacon","pos":[3.5,-2],"strength":4,"mobility":"movable","regions":[{"rect":[-0.5,-2.5,4,4.5]}]}],"targets":[{"id":"w1","kind":"waypoint","pos":[-1.6,0],"radius":0.6,"order":0},{"id":"t1","kind":"dock","pos":[2.3,5.8],"radius":1.0,"captureSpeed":2.2,"order":1}],"stars":{"twoStarMoves":2,"threeStarMoves":1},"hints":[{"text":"The dock stays locked until waypoint 1 has been touched.","focus":"w1"},{"text":"Keep the beacon low and close: a small early bend, a bigger late one.","focus":"b1","area":[-0.2,-2.0,0.8]},{"text":"Place the beacon at the marked spot, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-0.3,-2.3]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-08","world":1,"number":8,"name":"Mid-Course","difficulty":3,"teaches":"Turn-based flight: the planet pauses every few seconds so the beacon can be moved again mid-flight.","objective":"The flight pauses every 2.5 s. Move the beacon between legs to reach the dock.","bounds":[-4.5,-8,4.5,8],"turnDuration":2.5,"previewDuration":6,"planets":[{"id":"p1","pos":[-0.8,-6.5],"vel":[0,2.4],"radius":0.35,"style":"ringed"}],"sources":[{"id":"sun","kind":"star","pos":[0,1],"strength":3,"radius":0.7},{"id":"b1","kind":"beacon","pos":[3.5,-6],"strength":4,"mobility":"movable","regions":[{"rect":[-4,-6.5,4,6.5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[2.5,5.5],"radius":1.0,"captureSpeed":2.2}],"stars":{"twoStarMoves":3,"threeStarMoves":2},"hints":[{"text":"The flight pauses every 2.5 seconds. You can move the beacon between legs.","focus":"b1"},{"text":"First pull the planet right of the sun, then move the beacon up by the dock.","focus":"b1","area":[1,-3,1.0]},{"text":"First leg: beacon at the marked spot. Second leg: top right corner by the dock.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[1,-3]},{"type":"launch"},{"type":"place","beacon":"b1","pos":[3.75,6.25]},{"type":"launch"},{"type":"launch"},{"type":"launch"},{"type":"launch"},{"type":"launch"},{"type":"launch"},{"type":"launch"}],"expectedStars":3}},{"id":"w1-09","world":1,"number":9,"name":"Twin Pebbles","difficulty":4,"teaches":"Two planets, each with its own dock. Every beacon pulls both planets, and they must not collide.","objective":"Dock each planet in the dock of its own colour.","bounds":[-4.5,-8,4.5,8],"planets":[{"id":"p1","pos":[-2,-6.5],"vel":[0,2.4],"radius":0.33,"style":"ice"},{"id":"p2","pos":[2,-7.2],"vel":[0,2.4],"radius":0.33,"style":"lava"}],"sources":[{"id":"b1","kind":"beacon","pos":[-3.5,-3.5],"strength":4,"mobility":"movable","regions":[{"rect":[-4,-4,4,0]}]},{"id":"b2","kind":"beacon","pos":[3.5,3],"strength":4,"mobility":"movable","regions":[{"rect":[-4,1,4,5]}]}],"targets":[{"id":"t1","kind":"dock","pos":[2.5,5.5],"radius":0.9,"captureSpeed":2.2,"planet":"p1"},{"id":"t2","kind":"dock","pos":[-2.5,5.5],"radius":0.9,"captureSpeed":2.2,"planet":"p2"}],"stars":{"twoStarMoves":3,"threeStarMoves":2},"hints":[{"text":"Each planet has its own dock. Their paths may cross, but they must not touch.","focus":"p1"},{"text":"Pull both planets towards the middle, then guide the right one up to the left dock.","focus":"b1","area":[-0.5,-1,0.8]},{"text":"Place both beacons at the marked spots, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-0.5,-1]},{"type":"place","beacon":"b2","pos":[-3,4.25]},{"type":"launch"}],"expectedStars":3}},{"id":"w1-10","world":1,"number":10,"name":"Grand Tour","difficulty":4,"teaches":"Combines waypoints, orbit rings and a limited-use beacon (it can only be moved once).","objective":"Visit waypoint 1, then settle into orbit around the sun.","bounds":[-4.5,-8,4.5,8],"maxMoves":3,"planets":[{"id":"p1","pos":[-1.2,-6.5],"vel":[0,2.4],"radius":0.3,"style":"ringed"}],"sources":[{"id":"sun","kind":"star","pos":[0,2],"strength":3,"radius":0.7},{"id":"b1","kind":"beacon","pos":[3.5,-4],"strength":4,"mobility":"limited-use","uses":1,"regions":[{"rect":[-4,-5.5,4,-3.5]}]},{"id":"b2","kind":"beacon","pos":[3.5,-1],"strength":3,"mobility":"movable","regions":[{"rect":[-4,-1.6,4,-0.8]}]}],"targets":[{"id":"w1","kind":"waypoint","pos":[-3,-2],"radius":0.6,"order":0},{"id":"ring","kind":"orbit-ring","center":"sun","radius":2.2,"tolerance":0.35,"captureSpeed":0.5,"dwell":0.6,"drag":4,"order":1}],"stars":{"twoStarMoves":3,"threeStarMoves":2},"hints":[{"text":"The lower beacon can only be moved once. Waypoint 1 comes first.","focus":"b1"},{"text":"Swing left to the waypoint, then use the middle beacon to bend up alongside the ring.","focus":"b2","area":[-1.5,-1.25,0.8]},{"text":"Place both beacons at the marked spots, then launch.","revealsSolution":true}],"solution":{"actions":[{"type":"place","beacon":"b1","pos":[-3.25,-5]},{"type":"place","beacon":"b2","pos":[-1.5,-1.25]},{"type":"launch"}],"expectedStars":3}}];
+(function () {
+  'use strict';
+  var GS = PO.GS, Status = PO.Status, Ev = PO.Ev;
+  var LEVELS = LEVEL_DATA.map(PO.parseLevel);
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d');
+
+  // ---- Save data (best stars per level; never decreases) ----
+  var SAVE_KEY = 'pocketOrbits.webDemo.v1';
+  var save = { stars: {}, unlockAll: false, muted: false, last: 0 };
+  try { var raw = localStorage.getItem(SAVE_KEY); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch (e) { }
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+  function bestStars(i) { return save.stars[LEVELS[i].id] || 0; }
+  function unlocked(i) { return save.unlockAll || i === 0 || bestStars(i - 1) > 0; }
+
+  // ---- Palette ----
+  var STYLES = {
+    terra: { a: '#e4f6ff', b: '#3d93e0', c: '#123a74', land: '#56c96f' },
+    ice: { a: '#ffffff', b: '#a9dcff', c: '#3a6aa8' },
+    lava: { a: '#fff0c0', b: '#ff7a3a', c: '#5a1608', crack: '#ffd04a' },
+    gas: { a: '#fff4dc', b: '#e3ad6c', c: '#7a4320', band: 'rgba(160,90,40,0.45)' },
+    moon: { a: '#f4f2ff', b: '#b6b1c8', c: '#4b475e', crater: 'rgba(70,64,92,0.45)' },
+    ringed: { a: '#fbeaff', b: '#c99cff', c: '#4a2c86', ring: 'rgba(246,220,160,0.85)' }
+  };
+  var PLANET_TINT = { terra: '#6cc8ff', ice: '#bfe6ff', lava: '#ff8a4a', gas: '#f0c080', moon: '#cfcbe0', ringed: '#d6a8ff' };
+
+  // ---- Game state ----
+  var levelIndex = Math.min(save.last || 0, LEVELS.length - 1);
+  var L, session, pred = null, predDirty = true, showPath = true, speed = 1;
+  var trails = [], particles = [], flashes = [], shake = 0, time0 = performance.now(), hintsShown = 0;
+  var drag = null; // { offX, offY, pointerId }
+  var view = { scale: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
+  var starfield = null;
+
+  function loadLevel(i) {
+    levelIndex = i; save.last = i; persist();
+    L = LEVELS[i];
+    session = new PO.Session(L);
+    session.onEvent = onSimEvent;
+    session.onState = onStateChange;
+    trails = L.planets.map(function () { return []; });
+    particles = []; flashes = []; drag = null; predDirty = true; speed = 1;
+    $('lvNum').textContent = 'World ' + L.world + ' · Level ' + L.number;
+    $('lvName').textContent = L.name;
+    $('objective').innerHTML = '<b>' + esc(L.objective) + '</b>' + (L.teaches ? ' ' + esc(L.teaches) : '');
+    hideToast();
+    layout();
+    refreshUI();
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ---- Coordinates ----
+  function layout() {
+    var r = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.dpr = dpr; view.w = r.width; view.h = r.height;
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    if (!L) return;
+    var b = L.bounds, pad = 0.35;
+    var bw = b.maxX - b.minX + pad * 2, bh = b.maxY - b.minY + pad * 2;
+    view.scale = Math.min(r.width / bw, r.height / bh);
+    view.ox = r.width / 2 - (b.minX + b.maxX) / 2 * view.scale;
+    view.oy = r.height / 2 + (b.minY + b.maxY) / 2 * view.scale;
+    buildStarfield();
+  }
+  function sx(x) { return view.ox + x * view.scale; }
+  function sy(y) { return view.oy - y * view.scale; }
+  function wx(px) { return (px - view.ox) / view.scale; }
+  function wy(py) { return (view.oy - py) / view.scale; }
+
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function buildStarfield() {
+    var c = document.createElement('canvas');
+    c.width = cv.width; c.height = cv.height;
+    var g = c.getContext('2d'), w = c.width, h = c.height, r = rng(7 + levelIndex * 31);
+    var bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1a1238'); bg.addColorStop(0.55, '#0b0f2a'); bg.addColorStop(1, '#050816');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    for (var n = 0; n < 3; n++) {
+      var x = r() * w, y = r() * h, rad = (0.35 + r() * 0.4) * Math.max(w, h);
+      var hue = [265, 205, 320][n];
+      var ng = g.createRadialGradient(x, y, 0, x, y, rad);
+      ng.addColorStop(0, 'hsla(' + hue + ',70%,45%,0.16)'); ng.addColorStop(1, 'hsla(' + hue + ',70%,45%,0)');
+      g.fillStyle = ng; g.fillRect(0, 0, w, h);
+    }
+    var count = Math.round(w * h / 2600);
+    for (var i = 0; i < count; i++) {
+      var sz = r() < 0.92 ? r() * 1.1 + 0.3 : r() * 1.8 + 1;
+      g.fillStyle = 'rgba(' + (200 + r() * 55 | 0) + ',' + (210 + r() * 45 | 0) + ',255,' + (0.25 + r() * 0.65).toFixed(2) + ')';
+      g.beginPath(); g.arc(r() * w, r() * h, sz * view.dpr * 0.6, 0, 7); g.fill();
+    }
+    starfield = c;
+  }
+
+  // ---- Audio (procedural, created on first interaction) ----
+  var ac = null;
+  function audio() {
+    if (save.muted) return null;
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, dur, type, vol, slide, delay) {
+    var a = audio(); if (!a) return;
+    var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol) {
+    var a = audio(); if (!a) return;
+    var len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = vol || 0.35;
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
+  var sfx = {
+    pick: function () { tone(520, 0.08, 'sine', 0.08); },
+    place: function () { tone(660, 0.09, 'triangle', 0.1); tone(990, 0.12, 'triangle', 0.07, 0, 0.05); },
+    bad: function () { tone(180, 0.15, 'square', 0.05, 140); },
+    launch: function () { tone(220, 0.45, 'sawtooth', 0.05, 660); tone(330, 0.4, 'sine', 0.08, 880); },
+    capture: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.35, 'triangle', 0.09, 0, i * 0.07); }); },
+    waypoint: function () { tone(880, 0.18, 'sine', 0.1); tone(1320, 0.22, 'sine', 0.06, 0, 0.06); },
+    crash: function () { noise(0.6, 0.4); tone(120, 0.5, 'sine', 0.15, 40); },
+    escape: function () { tone(440, 0.6, 'sine', 0.08, 110); },
+    win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.5, 'triangle', 0.08, 0, 0.15 + i * 0.09); }); },
+    hint: function () { tone(740, 0.2, 'sine', 0.07); tone(1110, 0.25, 'sine', 0.05, 0, 0.08); }
+  };
+
+  // ---- Simulation events → effects ----
+  function burst(x, y, color, n, spd, life) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, v = spd * (0.3 + Math.random() * 0.7);
+      particles.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + Math.random() * 0.4), max: life, color: color, size: 0.04 + Math.random() * 0.07 });
+    }
+  }
+  function onSimEvent(e) {
+    var p = L.planets[e.planet], tint = PLANET_TINT[p.style] || '#fff';
+    if (e.type === Ev.TargetCaptured) {
+      burst(e.x, e.y, '#5dffb8', 36, 3.5, 0.9); flashes.push({ x: e.x, y: e.y, t: 0, color: '93,255,184', r: 1.6 }); sfx.capture(); vibrate(20);
+    } else if (e.type === Ev.Waypoint) {
+      burst(e.x, e.y, '#ffe15a', 22, 2.5, 0.7); flashes.push({ x: e.x, y: e.y, t: 0, color: '255,225,90', r: 1.1 }); sfx.waypoint();
+    } else if (e.type === Ev.Escaped) {
+      sfx.escape();
+    } else {
+      burst(e.x, e.y, '#ff9a5a', 46, 5, 1.1); burst(e.x, e.y, tint, 24, 3, 1.3);
+      flashes.push({ x: e.x, y: e.y, t: 0, color: '255,140,90', r: 2 }); shake = 0.35; sfx.crash(); vibrate(60);
+    }
+  }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+  function onStateChange(prev, next) {
+    predDirty = true;
+    if (next === GS.Completed) { recordStars(); setTimeout(function () { if (session.state === GS.Completed) showResult(); }, 900); sfx.win(); }
+    if (next === GS.Failed) setTimeout(function () { if (session.state === GS.Failed) showResult(); }, 750);
+    if (prev === GS.Simulating && next === GS.Ready && L.turnDuration > 0) toast('Leg complete', 'Move the beacon if you like, then press Continue.');
+    refreshUI();
+  }
+  function recordStars() {
+    var st = session.stars();
+    if (st > bestStars(levelIndex)) { save.stars[L.id] = st; persist(); }
+  }
+
+  // ---- UI ----
+  function starsHtml(n, cls) {
+    var h = ''; for (var i = 0; i < 3; i++) h += '<span class="' + (i < n ? 'on' : 'off') + '">★</span>'; return h;
+  }
+  function refreshUI() {
+    var st = session.state, dragging = session.isDragging();
+    $('projStars').innerHTML = starsHtml(session.projectedStars());
+    $('moves').textContent = session.hasMoveLimit() ? session.moves + ' / ' + L.maxMoves : session.moves;
+    $('barMain').classList.toggle('hidden', dragging);
+    $('barPlace').classList.toggle('hidden', !dragging);
+    $('undoBtn').disabled = !session.canUndo();
+    $('resetBtn').disabled = st === GS.Paused || (session.history.length === 0 && session.s.step === 0 && !dragging);
+    $('hintBtn').disabled = !session.hasMoreHints() || st === GS.Simulating || st === GS.Completed;
+    $('hintLb').textContent = session.hintsRevealed ? 'Hint ' + Math.min(session.hintsRevealed + 1, L.hints.length) + '/' + L.hints.length : 'Hint';
+    $('pathBtn').classList.toggle('on', showPath);
+    $('pathBtn').disabled = !L.previewEnabled;
+    var lb = $('launchBtn');
+    lb.classList.toggle('go', st === GS.Simulating);
+    if (st === GS.Simulating) { lb.textContent = 'SPEED ×' + speed; lb.disabled = false; }
+    else { lb.textContent = session.s.step > 0 && st === GS.Ready ? 'CONTINUE ▸' : 'LAUNCH ▸'; lb.disabled = st !== GS.Ready; }
+    var cb = $('confirmBtn');
+    if (dragging) {
+      var p = session.pending, src = session.s.sources[session.selected];
+      var same = p.x === src.px && p.y === src.py;
+      cb.disabled = !p.valid;
+      cb.textContent = !p.valid ? 'Blocked here' : same ? '✓ Keep here' : '✓ Place' + (src.costsMove ? ' (1 move)' : '');
+    }
+    var banner = $('banner'), msg = '';
+    if (st === GS.Simulating) msg = L.turnDuration > 0 ? 'Leg in flight · ' + PO.capturedCount(session.s) + '/' + L.targets.length + ' targets' : 'Flying… Undo to stop';
+    else if (st === GS.Ready && L.turnDuration > 0) msg = 'Turn-based: flight pauses every ' + L.turnDuration + ' s';
+    else if (st === GS.Ready && session.L.sources.some(function (s, i) { return s.mobility === 'limiteduse'; })) {
+      msg = L.sources.map(function (s, i) { return s.mobility === 'limiteduse' ? 'Gold beacon: ' + session.s.sources[i].uses + ' move left' : null; }).filter(Boolean).join(' · ');
+    }
+    banner.textContent = msg; banner.classList.toggle('show', !!msg);
+  }
+
+  var toastTimer = 0;
+  function toast(tag, text, kind, ms) {
+    var t = $('toast');
+    t.className = 'show ' + (kind || '');
+    t.innerHTML = '<span class="tag">' + esc(tag) + '</span>' + esc(text);
+    clearTimeout(toastTimer);
+    if (ms !== 0) toastTimer = setTimeout(hideToast, ms || 3200);
+  }
+  function hideToast() { $('toast').className = ''; }
+
+  function showMenu() {
+    if (session && session.state === GS.Simulating) session.pause();
+    var g = $('grid'); g.innerHTML = '';
+    var total = 0;
+    LEVELS.forEach(function (lv, i) {
+      var b = document.createElement('button'), st = bestStars(i), open = unlocked(i);
+      total += st;
+      b.className = 'tile' + (i === levelIndex ? ' cur' : '') + (st ? ' done' : '');
+      b.disabled = !open;
+      b.setAttribute('aria-label', 'Level ' + lv.number + ' ' + lv.name + (open ? ', ' + st + ' stars' : ', locked'));
+      b.innerHTML = '<span class="n">' + (open ? lv.number : '🔒') + '</span><span class="s">' + starsHtml(st) + '</span>';
+      b.title = lv.name;
+      b.onclick = function () { $('menu').classList.add('hidden'); $('result').classList.add('hidden'); loadLevel(i); };
+      g.appendChild(b);
+    });
+    $('worldStars').textContent = total + ' / ' + LEVELS.length * 3 + ' ★';
+    $('unlockAll').checked = !!save.unlockAll;
+    $('menu').classList.remove('hidden');
+  }
+  $('unlockAll').onchange = function () { save.unlockAll = this.checked; persist(); showMenu(); };
+  $('menu').addEventListener('click', function (e) {
+    if (e.target === this) { this.classList.add('hidden'); if (session.state === GS.Paused) session.resume(); }
+  });
+  $('menuBtn').onclick = function () { audio(); showMenu(); };
+  $('muteBtn').onclick = function () { save.muted = !save.muted; persist(); this.textContent = save.muted ? '🔇' : '🔊'; if (!save.muted) sfx.pick(); };
+  $('muteBtn').textContent = save.muted ? '🔇' : '🔊';
+
+  function showResult() {
+    var ok = session.state === GS.Completed, st = session.stars();
+    $('resTitle').textContent = ok ? (st === 3 ? 'Perfect orbit!' : 'Level complete!') : 'Lost the planet';
+    $('resTitle').style.color = ok ? 'var(--green)' : 'var(--red)';
+    var spans = $('resStars').children;
+    $('resStars').style.display = ok ? '' : 'none';
+    for (var i = 0; i < 3; i++) { spans[i].className = ''; }
+    if (ok) for (var j = 0; j < st; j++) (function (k) { setTimeout(function () { spans[k].className = 'on'; tone(660 + k * 220, 0.25, 'triangle', 0.08); }, 250 + k * 260); })(j);
+    $('resText').textContent = ok
+      ? 'Solved in ' + session.moves + (session.moves === 1 ? ' move' : ' moves') + (session.hintUsed ? ' with a hint.' : '.')
+      : PO.ReasonText[session.outcome.reason] + ' Undo puts you back where you launched from.';
+    var crit = $('resCrit'); crit.innerHTML = '';
+    if (ok) {
+      var c = L.stars, lines = ['Complete the objective', 'Use ' + c.two + (c.two === 1 ? ' move' : ' moves') + ' or fewer',
+        'Use ' + c.three + (c.three === 1 ? ' move' : ' moves') + ' or fewer' + (c.noHint ? ' without a hint' : '')];
+      lines.forEach(function (t, i) { var li = document.createElement('li'); li.textContent = t; if (i < st) li.className = 'ok'; crit.appendChild(li); });
+    }
+    var row = $('resRow'); row.innerHTML = '';
+    function add(label, fn, primary) { var b = document.createElement('button'); b.textContent = label; if (primary) b.className = 'primary'; b.onclick = fn; row.appendChild(b); return b; }
+    if (ok) {
+      add('Replay', function () { hideResult(); session.reset(); clearFx(); });
+      if (levelIndex + 1 < LEVELS.length) add('Next level ▸', function () { hideResult(); loadLevel(levelIndex + 1); }, true);
+      else add('All levels', function () { hideResult(); showMenu(); }, true);
+    } else {
+      add('Reset', function () { hideResult(); doReset(); });
+      add('↶ Undo launch', function () { hideResult(); doUndo(); }, true);
+    }
+    $('result').classList.remove('hidden');
+    var pb = row.querySelector('.primary'); if (pb) pb.focus();
+  }
+  function hideResult() { $('result').classList.add('hidden'); }
+  function clearFx() { trails = L.planets.map(function () { return []; }); particles = []; flashes = []; predDirty = true; refreshUI(); }
+
+  // ---- Actions ----
+  function doLaunch() {
+    audio();
+    if (session.state === GS.Simulating) { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; refreshUI(); return; }
+    if (session.isDragging()) { if (!doConfirm()) return; }
+    if (session.launch()) { sfx.launch(); hideToast(); refreshUI(); }
+  }
+  function doConfirm() {
+    if (!session.isDragging()) return true;
+    if (!session.pending.valid) { sfx.bad(); toast('Blocked', 'Too close to another body. Drag it a bit further away.', 'warn'); return false; }
+    var moved = !(session.pending.x === session.s.sources[session.selected].px && session.pending.y === session.s.sources[session.selected].py);
+    session.confirm(); drag = null; cv.classList.remove('dragging');
+    if (moved) sfx.place();
+    predDirty = true; refreshUI();
+    return true;
+  }
+  function doCancel() { session.cancel(); drag = null; cv.classList.remove('dragging'); predDirty = true; refreshUI(); }
+  function doUndo() {
+    audio();
+    if (session.undo()) { trails = L.planets.map(function () { return []; }); speed = 1; predDirty = true; sfx.pick(); hideResult(); }
+    refreshUI();
+  }
+  function doReset() { audio(); session.reset(); clearFx(); speed = 1; sfx.pick(); hideToast(); }
+  function doHint() {
+    audio();
+    var h = session.revealHint();
+    if (!h) return;
+    sfx.hint();
+    toast('Hint ' + session.hintsRevealed + '/' + L.hints.length, h.text + (session.L.stars.noHint && session.hintsRevealed === 1 ? ' (3 stars need a hint-free solve.)' : ''), 'hint', 0);
+    refreshUI();
+  }
+  $('launchBtn').onclick = doLaunch;
+  $('confirmBtn').onclick = doConfirm;
+  $('cancelBtn').onclick = doCancel;
+  $('undoBtn').onclick = doUndo;
+  $('resetBtn').onclick = doReset;
+  $('hintBtn').onclick = doHint;
+  $('pathBtn').onclick = function () { showPath = !showPath; refreshUI(); };
+  $('toast').addEventListener('click', hideToast);
+
+  window.addEventListener('keydown', function (e) {
+    if (!$('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) {
+      if (e.key === 'Escape') { $('menu').classList.add('hidden'); if (session.state === GS.Paused) session.resume(); }
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); doLaunch(); }
+    else if (k === 'enter') { e.preventDefault(); doConfirm(); }
+    else if (k === 'escape') doCancel();
+    else if (k === 'z' || k === 'u') doUndo();
+    else if (k === 'r') doReset();
+    else if (k === 'h') doHint();
+    else if (k === 'p') { showPath = !showPath; refreshUI(); }
+  });
+
+  // ---- Pointer input ----
+  function sourcePos(i) {
+    if (session.isDragging() && session.selected === i) return { x: session.pending.x, y: session.pending.y };
+    return { x: session.s.sources[i].px, y: session.s.sources[i].py };
+  }
+  function pickBeacon(x, y) {
+    var best = -1, bestD = Math.max(0.85, 30 / view.scale);
+    for (var i = 0; i < L.sources.length; i++) {
+      if (!L.sources[i].movable) continue;
+      var p = sourcePos(i), d = Math.hypot(p.x - x, p.y - y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  var SELECT_MSG = { state: null, fixed: null, nouses: 'That beacon has used its only move.', nomoves: 'No moves left. Undo or reset to try another plan.' };
+  cv.addEventListener('pointerdown', function (e) {
+    audio();
+    var r = cv.getBoundingClientRect(), x = wx(e.clientX - r.left), y = wy(e.clientY - r.top);
+    var i = pickBeacon(x, y);
+    if (i < 0) return;
+    if (session.isDragging() && session.selected !== i) { if (!doConfirm()) return; }
+    if (!session.isDragging()) {
+      var why = session.select(i);
+      if (why) { if (SELECT_MSG[why]) { sfx.bad(); toast('Locked', SELECT_MSG[why], 'warn'); } else if (session.state === GS.Simulating) toast('In flight', 'Wait for the flight to end, or press Undo to stop it.'); return; }
+      sfx.pick();
+      if ($('toast').classList.contains('hint')) hideToast();
+    }
+    var p = sourcePos(i);
+    drag = { offX: p.x - x, offY: p.y - y, id: e.pointerId };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+    cv.classList.add('dragging');
+    predDirty = true; refreshUI();
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id || !session.isDragging()) return;
+    var r = cv.getBoundingClientRect();
+    session.drag(wx(e.clientX - r.left) + drag.offX, wy(e.clientY - r.top) + drag.offY);
+    predDirty = true; refreshUI();
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null; cv.classList.remove('dragging');
+    if (session.isDragging() && !session.pending.valid) { sfx.bad(); toast('Blocked', 'Too close to another body. Drag it a bit further away.', 'warn'); }
+    refreshUI();
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && session.state === GS.Simulating) session.pause();
+    else if (!document.hidden && session.state === GS.Paused && $('menu').classList.contains('hidden')) session.resume();
+  });
+  window.addEventListener('resize', layout);
+  if (window.ResizeObserver) new ResizeObserver(layout).observe($('stage'));
+
+  // ---- Rendering ----
+  function lightDir(x, y) {
+    var best = null, bd = Infinity;
+    session.s.sources.forEach(function (s) { if (s.kind === 'star') { var d = Math.hypot(s.px - x, s.py - y); if (d < bd) { bd = d; best = s; } } });
+    if (!best) return { x: -0.6, y: 0.8 };
+    var dx = best.px - x, dy = best.py - y, l = Math.hypot(dx, dy) || 1;
+    return { x: dx / l, y: dy / l };
+  }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); }
+
+  function drawPlanet(p, def, x, y, alpha, now) {
+    var st = STYLES[def.style] || STYLES.terra, r = p.radius * view.scale, X = sx(x), Y = sy(y);
+    var ld = lightDir(x, y), lx = ld.x, ly = -ld.y;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (def.style === 'ringed') drawRing(X, Y, r, st, true);
+    var g = ctx.createRadialGradient(X + lx * r * 0.45, Y + ly * r * 0.45, r * 0.1, X, Y, r * 1.05);
+    g.addColorStop(0, st.a); g.addColorStop(0.45, st.b); g.addColorStop(1, st.c);
+    circle(X, Y, r); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); circle(X, Y, r); ctx.clip();
+    var seed = rng(def.id.charCodeAt(1) * 97 + def.style.length * 13);
+    if (st.land) { ctx.fillStyle = st.land; for (var i = 0; i < 4; i++) { ctx.globalAlpha = alpha * 0.8; circle(X + (seed() - 0.5) * r * 1.4, Y + (seed() - 0.5) * r * 1.4, r * (0.22 + seed() * 0.25)); ctx.fill(); } }
+    if (st.band) { ctx.fillStyle = st.band; for (var b = -2; b <= 2; b++) ctx.fillRect(X - r, Y + b * r * 0.38 - r * 0.08, r * 2, r * (0.1 + (b & 1) * 0.08)); }
+    if (st.crater) { ctx.fillStyle = st.crater; for (var c = 0; c < 4; c++) { circle(X + (seed() - 0.5) * r * 1.2, Y + (seed() - 0.5) * r * 1.2, r * (0.1 + seed() * 0.15)); ctx.fill(); } }
+    if (st.crack) { ctx.strokeStyle = st.crack; ctx.lineWidth = Math.max(1, r * 0.08); ctx.globalAlpha = alpha * (0.6 + 0.3 * Math.sin(now * 4)); for (var k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(X + (seed() - 0.5) * r * 2, Y + (seed() - 0.5) * r * 2); ctx.lineTo(X + (seed() - 0.5) * r * 2, Y + (seed() - 0.5) * r * 2); ctx.stroke(); } }
+    ctx.globalAlpha = alpha;
+    var sh = ctx.createLinearGradient(X + lx * r, Y + ly * r, X - lx * r, Y - ly * r);
+    sh.addColorStop(0, 'rgba(0,0,20,0)'); sh.addColorStop(0.55, 'rgba(0,0,20,0.05)'); sh.addColorStop(1, 'rgba(0,0,25,0.7)');
+    ctx.fillStyle = sh; ctx.fillRect(X - r, Y - r, r * 2, r * 2);
+    ctx.restore();
+    circle(X, Y, r); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+    if (def.style === 'ringed') drawRing(X, Y, r, st, false);
+    ctx.restore();
+  }
+  function drawRing(X, Y, r, st, back) {
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(-0.35);
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 1.75, r * 0.5, 0, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI);
+    ctx.strokeStyle = st.ring; ctx.lineWidth = Math.max(1.5, r * 0.18); ctx.stroke(); ctx.restore();
+  }
+
+  function drawStar(s, now) {
+    var X = sx(s.px), Y = sy(s.py), r = s.radius * view.scale, f = 1 + 0.04 * Math.sin(now * 2.3 + s.px);
+    var glow = ctx.createRadialGradient(X, Y, r * 0.5, X, Y, r * 4.2 * f);
+    glow.addColorStop(0, 'rgba(255,190,90,0.55)'); glow.addColorStop(0.35, 'rgba(255,140,60,0.18)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = glow; circle(X, Y, r * 4.2 * f); ctx.fill();
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(now * 0.15);
+    ctx.strokeStyle = 'rgba(255,210,140,0.18)'; ctx.lineWidth = 2;
+    for (var i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(r * 1.1, 0); ctx.lineTo(r * (1.6 + 0.3 * Math.sin(now * 3 + i)), 0); ctx.stroke(); }
+    ctx.restore();
+    var core = ctx.createRadialGradient(X - r * 0.25, Y - r * 0.25, r * 0.1, X, Y, r);
+    core.addColorStop(0, '#fffbe8'); core.addColorStop(0.5, '#ffd36a'); core.addColorStop(1, '#ff8a2a');
+    ctx.fillStyle = core; circle(X, Y, r); ctx.fill();
+  }
+
+  function drawBeacon(i, now) {
+    var def = L.sources[i], s = session.s.sources[i], p = sourcePos(i), X = sx(p.x), Y = sy(p.y), r = s.radius * view.scale;
+    var selected = session.isDragging() && session.selected === i;
+    var spent = def.mobility === 'limiteduse' && s.uses <= 0;
+    var outOfMoves = def.movable && s.costsMove && session.hasMoveLimit() && session.moves >= L.maxMoves;
+    var editable = def.movable && !spent && !outOfMoves;
+    var hue = def.mobility === 'limiteduse' ? '255,205,90' : '108,200,255';
+    if (spent || !def.movable) hue = '150,160,200';
+    var invalid = selected && !session.pending.valid;
+    if (invalid) hue = '255,106,92';
+    var pull = Math.sqrt(s.strength) * 0.9 * view.scale;
+    var g = ctx.createRadialGradient(X, Y, 0, X, Y, pull);
+    g.addColorStop(0, 'rgba(' + hue + ',0.35)'); g.addColorStop(1, 'rgba(' + hue + ',0)');
+    ctx.fillStyle = g; circle(X, Y, pull); ctx.fill();
+    // gravity field ripples
+    ctx.lineWidth = 1;
+    for (var k = 0; k < 3; k++) {
+      var ph = ((now * 0.5 + k / 3) % 1);
+      ctx.strokeStyle = 'rgba(' + hue + ',' + (0.25 * (1 - ph)).toFixed(3) + ')';
+      circle(X, Y, r + ph * pull); ctx.stroke();
+    }
+    var core = ctx.createRadialGradient(X - r * 0.3, Y - r * 0.3, 1, X, Y, r);
+    core.addColorStop(0, '#ffffff'); core.addColorStop(0.5, 'rgb(' + hue + ')'); core.addColorStop(1, 'rgba(' + hue + ',0.6)');
+    ctx.fillStyle = core; circle(X, Y, r); ctx.fill();
+    if (editable) {
+      var hr = Math.max(r * 2.1, 18);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(selected ? now * 2 : now * 0.6);
+      ctx.strokeStyle = 'rgba(' + hue + ',' + (selected ? 0.95 : 0.7) + ')'; ctx.lineWidth = selected ? 2.5 : 2;
+      for (var q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(0, 0, hr, q * Math.PI / 2 + 0.25, q * Math.PI / 2 + Math.PI / 2 - 0.25); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (def.mobility === 'limiteduse') {
+      ctx.fillStyle = spent ? '#5a6080' : '#ffd25a'; ctx.font = '700 ' + Math.round(Math.max(11, r * 0.9)) + 'px ' + 'Trebuchet MS, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(spent ? 'used' : '×' + s.uses, X, Y - Math.max(r * 2.1, 18) - 9);
+    }
+  }
+
+  function drawRegions(now) {
+    for (var i = 0; i < L.sources.length; i++) {
+      var def = L.sources[i];
+      if (!def.movable) continue;
+      var selected = session.isDragging() && session.selected === i;
+      var s = session.s.sources[i];
+      if (def.mobility === 'limiteduse' && s.uses <= 0) continue;
+      var rgb = def.mobility === 'limiteduse' ? '255,205,90' : '108,200,255';
+      ctx.save();
+      ctx.setLineDash([6, 6]); ctx.lineDashOffset = -now * 12;
+      ctx.lineWidth = selected ? 2 : 1.2;
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (selected ? 0.8 : 0.32) + ')';
+      ctx.fillStyle = 'rgba(' + rgb + ',' + (selected ? 0.1 : 0.035) + ')';
+      def.regions.forEach(function (r) {
+        ctx.beginPath();
+        if (r.circle) ctx.arc(sx(r.x), sy(r.y), r.r * view.scale, 0, Math.PI * 2);
+        else roundRect(sx(r.rect.minX), sy(r.rect.maxY), (r.rect.maxX - r.rect.minX) * view.scale, (r.rect.maxY - r.rect.minY) * view.scale, 8);
+        ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  }
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawTargets(now) {
+    var s = session.s;
+    s.targets.forEach(function (t, i) {
+      var c = PO.targetCenter(s, i), X = sx(c.x), Y = sy(c.y), R = t.radius * view.scale;
+      var accepting = PO.targetAccepting(s, i), locked = !t.captured && !accepting;
+      var rgb = t.captured ? '93,255,184' : locked ? '120,130,170' : '93,255,184';
+      if (t.requiredPlanet >= 0 && !t.captured) rgb = hexRgb(PLANET_TINT[L.planets[t.requiredPlanet].style]);
+      var pulse = 0.5 + 0.5 * Math.sin(now * 3 + i);
+      ctx.save();
+      if (t.kind === 'dock') {
+        var g = ctx.createRadialGradient(X, Y, 0, X, Y, R);
+        g.addColorStop(0, 'rgba(' + rgb + ',' + (t.captured ? 0.32 : 0.16) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0.04)');
+        ctx.fillStyle = g; circle(X, Y, R); ctx.fill();
+        ctx.setLineDash([R * 0.32, R * 0.18]); ctx.lineDashOffset = now * 10;
+        ctx.strokeStyle = 'rgba(' + rgb + ',' + (locked ? 0.35 : 0.85) + ')'; ctx.lineWidth = 2; circle(X, Y, R); ctx.stroke();
+        ctx.setLineDash([]);
+        if (!t.captured && !locked) {
+          ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.2 + 0.3 * pulse) + ')'; circle(X, Y, R * (0.55 + 0.1 * pulse)); ctx.stroke();
+          for (var a = 0; a < 4; a++) {
+            var ang = a * Math.PI / 2 + now * 0.4, d0 = R * 1.18, d1 = R * 1.02;
+            ctx.beginPath(); ctx.moveTo(X + Math.cos(ang - 0.12) * d0, Y + Math.sin(ang - 0.12) * d0);
+            ctx.lineTo(X + Math.cos(ang) * d1, Y + Math.sin(ang) * d1); ctx.lineTo(X + Math.cos(ang + 0.12) * d0, Y + Math.sin(ang + 0.12) * d0);
+            ctx.strokeStyle = 'rgba(' + rgb + ',0.8)'; ctx.stroke();
+          }
+        }
+        if (t.requiredPlanet >= 0 && !t.captured) {
+          ctx.fillStyle = 'rgba(' + rgb + ',0.9)'; ctx.font = '600 ' + Math.round(Math.max(10, R * 0.32)) + 'px Trebuchet MS, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(cap(L.planets[t.requiredPlanet].style), X, Y + R + 12);
+        }
+      } else if (t.kind === 'orbitring') {
+        var r0 = (t.radius - t.tolerance) * view.scale, r1 = (t.radius + t.tolerance) * view.scale;
+        ctx.beginPath(); ctx.arc(X, Y, r1, 0, Math.PI * 2); ctx.arc(X, Y, r0, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(' + rgb + ',' + (t.captured ? 0.2 : 0.09 + 0.05 * pulse) + ')'; ctx.fill();
+        ctx.strokeStyle = 'rgba(' + rgb + ',0.35)'; ctx.lineWidth = 1;
+        circle(X, Y, r0); ctx.stroke(); circle(X, Y, r1); ctx.stroke();
+        ctx.setLineDash([4, 8]); ctx.lineDashOffset = -now * 16; ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(' + rgb + ',' + (locked ? 0.4 : 0.85) + ')'; circle(X, Y, R); ctx.stroke();
+        if (locked) { ctx.setLineDash([]); ctx.fillStyle = 'rgba(160,170,210,0.8)'; ctx.font = '600 12px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('after waypoint', X, Y - r1 - 8); }
+      } else {
+        var w = R * 0.95;
+        ctx.translate(X, Y); ctx.rotate(Math.PI / 4 + (t.captured ? 0 : now * 0.8));
+        ctx.fillStyle = t.captured ? 'rgba(255,225,90,0.85)' : 'rgba(255,225,90,' + (0.12 + 0.1 * pulse) + ')';
+        ctx.strokeStyle = 'rgba(255,225,90,0.95)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(-w / 2, -w / 2, w, w); ctx.fill(); ctx.stroke();
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); applyShake();
+        ctx.fillStyle = t.captured ? '#1a1430' : '#ffe15a'; ctx.font = '700 ' + Math.round(Math.max(11, R * 0.6)) + 'px Trebuchet MS, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.captured ? '✓' : String(t.order + 1), X, Y + 1);
+      }
+      if (t.dwell > 0 && t.dwellTime > 0 && !t.captured) {
+        ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(X, Y, (t.kind === 'orbitring' ? R : R) + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.dwell / t.dwellTime)); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function hexRgb(h) { var n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
+
+  function drawPreview(now) {
+    if (!pred) return;
+    var endColor = pred.end === 'captured' ? '93,255,184' : pred.end === 'destroyed' || pred.end === 'escaped' ? '255,106,92' : '200,215,255';
+    for (var i = 0; i < pred.paths.length; i++) {
+      var p = pred.paths[i], n = p.length / 3;
+      if (n < 2) continue;
+      var tint = hexRgb(PLANET_TINT[L.planets[i].style] || '#ffffff');
+      var phase = (now * 30) % 3;
+      for (var k = 1; k < n; k++) {
+        if (p[k * 3 + 2] !== Status.Free && p[(k - 1) * 3 + 2] !== Status.Free) break;
+        if ((k + Math.floor(phase)) % 3 !== 0) continue;
+        var f = k / n, a = 0.95 - f * 0.7;
+        ctx.fillStyle = 'rgba(' + (f > 0.75 ? endColor : tint) + ',' + a.toFixed(3) + ')';
+        circle(sx(p[k * 3]), sy(p[k * 3 + 1]), Math.max(1.6, 2.8 - f * 1.4)); ctx.fill();
+      }
+      // end marker for the planet that ended the prediction
+      var lx = sx(p[(n - 1) * 3]), ly = sy(p[(n - 1) * 3 + 1]), lst = p[(n - 1) * 3 + 2];
+      if (lst === Status.Destroyed) {
+        ctx.strokeStyle = 'rgba(255,106,92,0.95)'; ctx.lineWidth = 3; var z = 8;
+        ctx.beginPath(); ctx.moveTo(lx - z, ly - z); ctx.lineTo(lx + z, ly + z); ctx.moveTo(lx + z, ly - z); ctx.lineTo(lx - z, ly + z); ctx.stroke();
+      } else if (lst === Status.Escaped) {
+        ctx.fillStyle = 'rgba(255,106,92,0.95)'; ctx.font = '700 13px Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
+        var bx = Math.max(30, Math.min(view.w - 30, lx)), by = Math.max(16, Math.min(view.h - 10, ly));
+        ctx.fillText('lost ↗', bx, by);
+      } else if (lst === Status.Docked || lst === Status.Orbiting) {
+        ctx.strokeStyle = 'rgba(93,255,184,0.95)'; ctx.lineWidth = 2.5;
+        circle(lx, ly, L.planets[i].radius * view.scale + 5 + 2 * Math.sin(now * 6)); ctx.stroke();
+      }
+    }
+  }
+
+  function drawHintMarks(now) {
+    var n = session.hintsRevealed;
+    for (var h = 0; h < n; h++) {
+      var hint = L.hints[h];
+      ctx.save();
+      if (hint.area) {
+        ctx.setLineDash([5, 5]); ctx.lineDashOffset = now * 10; ctx.strokeStyle = 'rgba(255,225,90,0.85)'; ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(255,225,90,' + (0.08 + 0.05 * Math.sin(now * 3)) + ')';
+        circle(sx(hint.area[0]), sy(hint.area[1]), hint.area[2] * view.scale); ctx.fill(); ctx.stroke();
+      }
+      if (hint.focus) {
+        var si = L.sources.findIndex(function (s) { return s.id === hint.focus; });
+        if (si >= 0 && h === n - 1) {
+          var p = sourcePos(si);
+          ctx.strokeStyle = 'rgba(255,225,90,' + (0.5 + 0.4 * Math.sin(now * 5)) + ')'; ctx.lineWidth = 2.5;
+          circle(sx(p.x), sy(p.y), 26 + 4 * Math.sin(now * 5)); ctx.stroke();
+        }
+      }
+      if (hint.reveals) {
+        var leg = 0;
+        L.solution.forEach(function (a) {
+          if (a.launch) { leg++; return; }
+          var X = sx(a.pos.x), Y = sy(a.pos.y);
+          ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(255,225,90,0.95)'; ctx.lineWidth = 2;
+          circle(X, Y, 14); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,225,90,0.95)'; ctx.font = '700 11px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          var label = a.beacon + (L.turnDuration > 0 ? ' · leg ' + (leg + 1) : '');
+          ctx.fillText(label, X, Y - 24);
+          ctx.beginPath(); ctx.moveTo(X - 5, Y); ctx.lineTo(X + 5, Y); ctx.moveTo(X, Y - 5); ctx.lineTo(X, Y + 5); ctx.stroke();
+        });
+      }
+      ctx.restore();
+    }
+  }
+
+  function applyShake() {
+    if (shake > 0) { var m = shake * 10; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
+  }
+
+  function render(now, dt) {
+    var W = cv.width, H = cv.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (starfield) ctx.drawImage(starfield, 0, 0); else { ctx.fillStyle = '#060918'; ctx.fillRect(0, 0, W, H); }
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    applyShake();
+    var b = L.bounds;
+    ctx.strokeStyle = 'rgba(140,160,255,0.12)'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]);
+    ctx.beginPath(); roundRect(sx(b.minX), sy(b.maxY), (b.maxX - b.minX) * view.scale, (b.maxY - b.minY) * view.scale, 14); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawRegions(now);
+    drawTargets(now);
+    // ghost of the beacon's committed position while dragging
+    if (session.isDragging()) {
+      var src = session.s.sources[session.selected];
+      ctx.strokeStyle = 'rgba(108,200,255,0.4)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5;
+      circle(sx(src.px), sy(src.py), src.radius * view.scale + 4); ctx.stroke(); ctx.setLineDash([]);
+      var pp = session.pending;
+      ctx.beginPath(); ctx.moveTo(sx(src.px), sy(src.py)); ctx.lineTo(sx(pp.x), sy(pp.y)); ctx.strokeStyle = 'rgba(108,200,255,0.25)'; ctx.stroke();
+    }
+    session.s.hazards.forEach(function (h) {
+      var X = sx(h.px), Y = sy(h.py), r = h.radius * view.scale, rr = rng(h.id.length * 41 + 3);
+      ctx.beginPath(); for (var k = 0; k < 9; k++) { var a = k / 9 * Math.PI * 2, d = r * (0.8 + rr() * 0.3); ctx[k ? 'lineTo' : 'moveTo'](X + Math.cos(a) * d, Y + Math.sin(a) * d); } ctx.closePath();
+      ctx.fillStyle = '#5b5670'; ctx.fill(); ctx.strokeStyle = '#8a84a2'; ctx.stroke();
+    });
+    if (showPath && L.previewEnabled && session.previewAvailable()) drawPreview(now);
+    // trails
+    trails.forEach(function (tr, i) {
+      if (tr.length < 4) return;
+      var tint = hexRgb(PLANET_TINT[L.planets[i].style] || '#ffffff');
+      ctx.lineCap = 'round';
+      for (var k = 2; k < tr.length; k += 2) {
+        ctx.strokeStyle = 'rgba(' + tint + ',' + (k / tr.length * 0.6).toFixed(3) + ')';
+        ctx.lineWidth = 1 + k / tr.length * L.planets[i].radius * view.scale * 0.9;
+        ctx.beginPath(); ctx.moveTo(sx(tr[k - 2]), sy(tr[k - 1])); ctx.lineTo(sx(tr[k]), sy(tr[k + 1])); ctx.stroke();
+      }
+    });
+    session.s.sources.forEach(function (s, i) { if (s.kind === 'star' || s.kind === 'blackhole') drawStar(s, now); });
+    session.s.sources.forEach(function (s, i) { if (s.kind === 'beacon') drawBeacon(i, now); });
+    drawHintMarks(now);
+    session.s.planets.forEach(function (p, i) {
+      if (!PO.isAlive(p)) return;
+      drawPlanet(p, L.planets[i], p.px, p.py, 1, now);
+      if (p.status === Status.Free && session.state !== GS.Simulating && (p.vx || p.vy)) {
+        // launch direction arrow
+        var X = sx(p.px), Y = sy(p.py), sp = Math.hypot(p.vx, p.vy), ux = p.vx / sp, uy = -p.vy / sp, r = p.radius * view.scale;
+        var a0 = r + 6, a1 = r + 6 + Math.min(34, sp * 9);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(X + ux * a0, Y + uy * a0); ctx.lineTo(X + ux * a1, Y + uy * a1);
+        ctx.lineTo(X + ux * (a1 - 6) - uy * 5, Y + uy * (a1 - 6) + ux * 5); ctx.moveTo(X + ux * a1, Y + uy * a1);
+        ctx.lineTo(X + ux * (a1 - 6) + uy * 5, Y + uy * (a1 - 6) - ux * 5); ctx.stroke();
+      }
+    });
+    flashes = flashes.filter(function (f) {
+      f.t += dt; var k = f.t / 0.6; if (k >= 1) return false;
+      ctx.strokeStyle = 'rgba(' + f.color + ',' + (1 - k).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - k) + 1;
+      circle(sx(f.x), sy(f.y), f.r * view.scale * (0.3 + k)); ctx.stroke(); return true;
+    });
+    particles = particles.filter(function (p) {
+      p.life -= dt; if (p.life <= 0) return false;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96;
+      ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color;
+      circle(sx(p.x), sy(p.y), p.size * view.scale); ctx.fill(); ctx.globalAlpha = 1; return true;
+    });
+  }
+
+  var last = performance.now();
+  function frame(t) {
+    var dt = Math.min(0.1, (t - last) / 1000); last = t;
+    var now = (t - time0) / 1000;
+    if (session.state === GS.Simulating) {
+      session.advance(dt, speed);
+      session.s.planets.forEach(function (p, i) {
+        if (p.status === Status.Destroyed || p.status === Status.Escaped) return;
+        var tr = trails[i]; tr.push(p.px, p.py); if (tr.length > 160) tr.splice(0, 2);
+      });
+      if (session.state === GS.Simulating) refreshBannerOnly();
+    }
+    if (predDirty && session.previewAvailable()) { pred = session.predict(2); predDirty = false; }
+    if (shake > 0) shake = Math.max(0, shake - dt);
+    render(now, dt);
+    requestAnimationFrame(frame);
+  }
+  var bannerTick = 0;
+  function refreshBannerOnly() { if (++bannerTick % 15 === 0) refreshUI(); }
+
+  // debugging hooks for automated checks
+  window.__po = { get session() { return session; }, load: loadLevel, levels: LEVELS, toWorld: function (x, y) { return { x: wx(x), y: wy(y) }; }, toScreen: function (x, y) { return { x: sx(x), y: sy(y) }; } };
+
+  loadLevel(levelIndex);
+  showMenu();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+
+</body></html>

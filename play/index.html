@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Hawnji's Bullshit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,500..900&family=Atkinson+Hyperlegible:wght@400;700&family=Martian+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a wall of game cartridges. Each card wears its own game's colors; the wall around them stays quiet graphite. Tapping a card opens the game full-screen with a slim bar back to the wall. Single dark look by choice. */
+:root{
+  color-scheme:dark;
+  --wall:#18171c;      /* graphite wall the cartridges hang on */
+  --wall-2:#211f27;
+  --line:#33303c;
+  --fg:#ece8f1;
+  --muted:#9d97a9;
+  --display:"Anybody","Arial Narrow",Impact,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--wall);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px;display:flex;flex-direction:column;gap:26px}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{margin:0;font-family:var(--display);font-weight:900;font-stretch:130%;font-size:clamp(40px,9vw,84px);line-height:.88;letter-spacing:-.01em;text-wrap:balance}
+h1 span{display:block;font-stretch:60%;font-weight:700;color:var(--muted);font-size:.42em;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.35em}
+.count{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.lede{margin:0;color:var(--muted);max-width:60ch}
+
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;list-style:none;margin:0;padding:0}
+.cart{--bg:#000;--ink:#fff;--acc:#fc0;position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:12px;min-height:220px;height:100%;padding:18px 18px 16px;border-radius:6px 6px 18px 18px;
+  background:
+    radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 60%),
+    var(--bg);
+  color:var(--ink);text-decoration:none;border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);
+  transition:transform .18s ease,border-color .18s ease;overflow:hidden;cursor:pointer;text-align:left;font:inherit;width:100%}
+.cart::before{content:"";position:absolute;left:18px;right:18px;top:0;height:5px;border-radius:0 0 4px 4px;background:var(--acc)}
+.cart:hover{transform:translateY(-3px);border-color:var(--acc)}
+.cart:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.cart .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.cart h2{margin:0;font-family:var(--display);font-weight:850;font-stretch:115%;font-size:clamp(28px,4.4vw,38px);line-height:.95;color:var(--acc);text-wrap:balance}
+.cart p{margin:8px 0 0;font-size:15px;line-height:1.4;max-width:42ch;opacity:.86}
+.cart .foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-family:var(--mono);font-size:10.5px;padding:3px 7px;border-radius:4px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.play{flex:none;font-family:var(--display);font-weight:800;font-stretch:110%;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px;border-radius:999px;background:var(--acc);color:var(--bg)}
+
+.note{font-size:13.5px;color:var(--muted);max-width:70ch;margin:0;border-top:1px solid var(--line);padding-top:16px}
+
+/* player */
+#player{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;background:var(--wall-2);border-bottom:1px solid var(--line);
+  padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--wall);color:var(--fg);font:700 14px var(--body);cursor:pointer}
+.back:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.bar b{font-family:var(--display);font-weight:800;font-stretch:115%;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#frame{flex:1;min-height:0;width:100%;border:0;display:block;background:#000}
+@media (prefers-reduced-motion:reduce){.cart{transition:none}.cart:hover{transform:none}}
+</style>
+
+<div class="wrap" id="wall">
+  <header>
+    <h1><span>Eleven playable prototypes</span>Hawnji's Bullshit</h1>
+    <div class="count">11 games · tap one to play</div>
+  </header>
+  <p class="lede">Browser builds of games in progress. Each one runs right here, saves your progress in this browser, and plays best on a phone.</p>
+  <ul class="shelf" id="shelf"></ul>
+  <p class="note">Progress is saved in this browser. More games and software are in the MGLP launcher for Windows.</p>
+</div>
+
+<div id="player" hidden>
+  <div class="bar">
+    <button class="back" id="back" type="button">← All games</button>
+    <b id="ptitle"></b>
+  </div>
+  <iframe id="frame" title="Game" allow="fullscreen; autoplay"></iframe>
+</div>
+
+<script>
+const GAMES=[
+  {id:'pocket-orbits',name:'Pocket Orbits',kind:'Puzzle',orient:'Portrait',pitch:'Drag gravity beacons to bend each planet’s path into its dock, then launch. Fewer moves earn more stars.',bg:'#060918',ink:'#eef1ff',acc:'#6cc8ff'},
+  {id:'pull-rush',name:'Pull Rush',kind:'Card shop',orient:'Portrait',pitch:'Buy boxes, rip packs of made-up sports and trading cards, chase serialized hits and flip them for profit.',bg:'#0d1020',ink:'#eef0fa',acc:'#f2c14e'},
+  {id:'dungeon-corporation',name:'Dungeon Corporation',kind:'Idle sim',orient:'Portrait',pitch:'Run a dungeon like a business: hire monsters, set traps, and hold off waves of heroes after your gold.',bg:'#16121b',ink:'#eee4d3',acc:'#e9a23b'},
+  {id:'market-mayhem',name:'Market Mayhem',kind:'Roguelite',orient:'Portrait',pitch:'Trade ridiculous fictional companies through rumors, crashes and chaos events. Bank clout for permanent upgrades.',bg:'#06090d',ink:'#e4efe8',acc:'#3dff8f'},
+  {id:'deorbit-dart',name:'Deorbit Dart',kind:'3D flight',orient:'Portrait',pitch:'Release a giant dart from a satellite and steer it down through the atmosphere onto a target on Earth.',bg:'#03060b',ink:'#d9f4ff',acc:'#ff7a1a'},
+  {id:'peak-drop',name:'Peak Drop',kind:'Plinko',orient:'Portrait',pitch:'Drop 100 balls through a shifting pin board full of hazards guarding the 25× center slot.',bg:'#0e1020',ink:'#f3ecdc',acc:'#ffc94a'},
+  {id:'exact-change',name:'Exact Change',kind:'Booth sim',orient:'Landscape',pitch:'Work the night shift in Booth 9: check each driver’s cash, make change, and refuse anything foreign.',bg:'#1a1d21',ink:'#ece6d6',acc:'#f2a93b'},
+  {id:'mega-push',name:'Mega Push',kind:'Coin pusher',orient:'Portrait',pitch:'Drop quarters down a sweeping chute onto a real-physics pusher and knock the genie chip tower off for the jackpot.',bg:'#111619',ink:'#eef1f3',acc:'#ffb347'},
+  {id:'ludus-duel',name:'Ludus Duel',kind:'Duel',orient:'Portrait',pitch:'Draw your attack and guards with a finger, read your foe’s stance, and climb the gladiator ladder.',bg:'#1a1210',ink:'#f4e7d0',acc:'#e9b65a'},
+  {id:'rickballs',name:'Rickballs',kind:'Arcade',orient:'Portrait',pitch:'A ball bounces inside a ring and breaks it. Tougher rings keep moving in. Upgrade, rebirth, go again.',bg:'#14102b',ink:'#f3eee4',acc:'#ffc857'},
+  {id:'cosmic-chaos',name:'Cosmic Chaos Inc.',kind:'Idle empire',orient:'Portrait',pitch:'Grow a mining outfit from one asteroid to a multiverse empire. Meet alien civs, survive anomalies, then trigger a Big Bang and start over stronger.',bg:'#0a0e1f',ink:'#ece9ff',acc:'#ff5fa2'}
+];
+const shelf=document.getElementById('shelf'),player=document.getElementById('player'),frame=document.getElementById('frame'),ptitle=document.getElementById('ptitle'),wall=document.getElementById('wall');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+shelf.innerHTML=GAMES.map((g,i)=>{
+  const inner=`<div class="top"><span>${esc(g.kind)}</span><span>No. ${String(i+1).padStart(2,'0')}</span></div>
+  <div><h2>${esc(g.name)}</h2><p>${esc(g.pitch)}</p></div>
+  <div class="foot"><div class="tags"><span class="tag">${g.orient}</span>${g.url?'<span class="tag">New tab</span>':''}</div><span class="play">Play${g.url?' ↗':''}</span></div>`;
+  const style=`--bg:${g.bg};--ink:${g.ink};--acc:${g.acc}`;
+  return g.url
+    ?`<li><a class="cart" href="${g.url}" target="_blank" rel="noopener" style="${style}">${inner}</a></li>`
+    :`<li><button class="cart" type="button" data-id="${g.id}" style="${style}">${inner}</button></li>`;
+}).join('');
+shelf.addEventListener('click',e=>{const b=e.target.closest('button.cart');if(b)location.hash=b.dataset.id;});
+document.getElementById('back').addEventListener('click',()=>{location.hash='';route();});
+let lastId=null;
+function route(){
+  const id=location.hash.slice(1),g=GAMES.find(x=>x.id===id&&!x.url);
+  if(g){
+    ptitle.textContent=g.name;
+    if(lastId!==g.id){frame.src='games/'+g.id+'.html';lastId=g.id;}
+    player.hidden=false;wall.setAttribute('aria-hidden','true');document.body.style.overflow='hidden';
+    setTimeout(()=>{try{frame.focus()}catch(e){}},50);
+  }else{
+    player.hidden=true;wall.removeAttribute('aria-hidden');document.body.style.overflow='';
+    frame.src='about:blank';lastId=null;
+  }
+}
+addEventListener('hashchange',route);
+route();
+</script>
+
+</body></html>

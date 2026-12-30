@@ -1,0 +1,1695 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Peak Drop Plinko</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap">
+<style>
+/* Layout: one-screen arcade cabinet — stage HUD on top, pin board filling the middle, power-ups and Drop at the bottom; title, stage, perk cards overlay the live board. Single dark look by choice. */
+:root {
+  --ink: #0e1020;
+  --panel: #171a31;
+  --line: #2a2e52;
+  --text: #f3ecdc;
+  --muted: #8d90b0;
+  --brass: #e9b65c;
+  --hot: #ffc94a;
+  --bad: #ff6b6b;
+  --b1: #1d2142; --b2: #171a31; --b3: #121428;
+  --display: "Bungee", "Impact", system-ui, sans-serif;
+  --ui: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--ink); color: var(--text); font-family: var(--ui);
+  display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px; box-sizing: border-box; overflow: hidden;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; position: relative; }
+
+.hud { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: end; }
+.stat small { display: block; font-size: .64rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.stat b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.stat.stage b { font-family: var(--display); font-weight: 400; color: var(--brass); }
+.stat.balls { text-align: right; }
+.goal { min-width: 0; }
+.goal .row { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.goal .row span:first-child { font-weight: 700; }
+.goal .row span:last-child { color: var(--muted); }
+.runtotal { margin-top: 5px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.runtotal b { color: var(--text); font-size: 1.15rem; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.runtotal .rstars b { color: var(--hot); }
+.bar { height: 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff7a59, var(--hot)); transition: width .2s; }
+.bar.hit i { background: var(--hot); box-shadow: 0 0 12px var(--hot); }
+
+.board { flex: 1; min-height: 0; position: relative; border-radius: 18px; background: radial-gradient(ellipse at 50% 30%, var(--b1) 0%, var(--b2) 55%, var(--b3) 100%); border: 1px solid var(--line); overflow: hidden; transition: background .6s; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+.toast { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font-family: var(--display); font-size: 1.5rem; color: var(--hot); text-shadow: 0 0 18px rgba(255,201,74,.6); pointer-events: none; opacity: 0; transform: scale(.8); transition: opacity .25s, transform .25s; }
+.toast.on { opacity: 1; transform: scale(1); }
+.combo { position: absolute; top: 10px; left: 10px; font: 700 .8rem var(--ui); padding: 4px 9px; border-radius: 8px; background: var(--hot); color: #2a1a00; pointer-events: none; }
+
+.history { display: flex; gap: 8px; align-items: center; min-height: 28px; }
+.chips { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; overflow: hidden; }
+.chips .lbl { font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 2px; flex: none; }
+.chip { flex: none; font-size: .76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; color: var(--ink); animation: pop .3s ease-out; }
+.chip.gold { outline: 2px solid #fff3c4; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.ghost { flex: none; font: 600 .68rem var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; cursor: pointer; }
+
+.deck { display: grid; grid-template-columns: 1fr; gap: 10px; min-height: 58px; }
+.drop { touch-action: none; -webkit-touch-callout: none; font-family: var(--display); font-size: 1.25rem; color: #2a1a00; background: linear-gradient(180deg, #ffd978, var(--brass)); border: 0; border-radius: 14px; box-shadow: 0 4px 0 #9a6a1e, 0 8px 24px rgba(233,182,92,.25); cursor: pointer; transition: transform .06s; }
+.drop:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a6a1e; }
+.drop:disabled { filter: grayscale(.8) brightness(.6); cursor: default; }
+.pow { min-width: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--text); cursor: pointer; padding: 4px 10px; }
+.pow small { font: 600 .62rem var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pow b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pow .dot { width: 12px; height: 12px; border-radius: 50%; }
+.pow.armed { border-color: var(--hot); box-shadow: 0 0 0 2px var(--hot) inset; }
+.pow.armed small { color: var(--hot); }
+.pow:disabled { opacity: .4; cursor: default; }
+button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+.overlay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(14,16,32,.74); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); border-radius: 18px; padding: 20px; box-sizing: border-box; overflow-y: auto; }
+.card { width: 100%; max-width: 360px; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; margin: auto; }
+.logo { font-family: var(--display); font-weight: 400; margin: 0; line-height: .9; font-size: clamp(3rem, 16vw, 4.6rem); color: var(--hot); text-shadow: 0 4px 0 #9a6a1e, 0 0 40px rgba(255,201,74,.35); }
+.logo span { display: block; color: var(--text); text-shadow: 0 4px 0 #4a4f8c; }
+.tag { color: var(--muted); font-size: .95rem; margin: 0; max-width: 32ch; line-height: 1.4; }
+.kicker { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.big { font-family: var(--display); font-weight: 400; font-size: 2.1rem; margin: 0; line-height: 1; }
+.big.good { color: var(--hot); }
+.big.bad { color: var(--bad); }
+.stars { font-size: 1.8rem; letter-spacing: .1em; color: var(--hot); line-height: 1; }
+.stars .off { color: var(--line); }
+.bestline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-variant-numeric: tabular-nums; }
+.bestline > span:first-child { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.bestline b { font-size: 1.05rem; }
+.bestline .bstars { font-size: 1rem; letter-spacing: .08em; text-transform: none; color: var(--hot); }
+.bestline .bstars .off { color: var(--line); }
+.bestline em { font-style: normal; font: 700 .72rem var(--ui); color: #2a1a00; background: var(--hot); padding: 2px 7px; border-radius: 6px; }
+.nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.nums div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.nums small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.nums b { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.hl { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.hlgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.hlgrid div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.hlgrid small { font-size: .56rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.hlgrid b { font-size: .98rem; font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; line-height: 1.15; }
+.hlgrid em { font-style: normal; font-size: .62rem; color: var(--muted); text-align: center; }
+.btns { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.btn { font: 400 1.1rem var(--display); padding: 13px; border-radius: 14px; border: 0; cursor: pointer; color: #2a1a00; background: linear-gradient(180deg, #ffd978, var(--brass)); box-shadow: 0 4px 0 #9a6a1e; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a6a1e; }
+.btn.alt { font: 700 .95rem var(--ui); color: var(--text); background: var(--panel); border: 1px solid var(--line); box-shadow: none; }
+.btn:disabled { opacity: .5; cursor: default; }
+.note { font-size: .8rem; color: var(--muted); margin: 0; }
+.news { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+.news li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .85rem; }
+.news li b { color: var(--hot); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; width: 100%; }
+.grid button { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); padding: 10px 4px; cursor: pointer; font: 700 1rem var(--ui); }
+.grid button span { display: block; font-size: .8rem; color: var(--hot); letter-spacing: .05em; }
+.tgrid { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.trow { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 10px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px 4px 12px; }
+.trow span { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.trow select, .trow input { box-sizing: border-box; min-width: 0; width: 100%; font: 600 .9rem var(--ui); color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.trow select:focus-visible, .trow input:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+.tmini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.perk { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--text); cursor: pointer; font: inherit; }
+.perk b { display: block; font-family: var(--display); font-weight: 400; color: var(--hot); font-size: 1rem; margin-bottom: 2px; }
+.perk span { font-size: .85rem; color: var(--muted); }
+.perk:active { border-color: var(--hot); }
+@media (prefers-reduced-motion: reduce) { .toast, .bar i { transition: none; } .chip { animation: none; } }
+</style>
+
+<div class="wrap">
+  <div class="hud">
+    <div class="stat stage"><small id="stageLbl">Stage</small><b id="stage">1</b></div>
+    <div class="goal">
+      <div class="row"><span id="score">0</span><span id="target">Target 300</span></div>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div class="runtotal" id="totalRow"><span>Total <b id="total">0</b></span><span class="rstars">Stars <b id="runStars">★ 0</b></span></div>
+    </div>
+    <div class="stat balls"><small>Balls</small><b id="balls">100</b></div>
+  </div>
+
+  <div class="board" id="board">
+    <canvas id="cv"></canvas>
+    <div class="combo" id="combo" hidden></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="history">
+    <div class="chips" id="hist"><span class="lbl">Last</span></div>
+    <button class="ghost" id="sound" type="button">Sound off</button>
+  </div>
+
+  <div class="deck">
+    <button class="pow" id="heavyBtn" type="button" hidden aria-label="Arm a heavy ball"><small>Heavy</small><b id="heavyN">3</b></button>
+    <button class="drop" id="drop" type="button">Drop</button>
+    <button class="pow" id="splitBtn" type="button" hidden aria-label="Arm a splitter ball"><small>Split</small><b id="splitN">2</b></button>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card" id="card"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ================= Tuning =================
+  const BASE_ROWS = 18, SLOTS = 13, HALF = 6, WALL = HALF + 0.75, SY = 0.86;
+  // One fixed board for every device: 22 rows (fills a standard phone). Taller screens just get extra space.
+  // Hazard heights were designed for 18 rows and scale to the 22-row field via ky().
+  const ROWS = 22, K = (ROWS - 1) / (BASE_ROWS - 1);
+  const ky = y => y * K;
+  const VALUES = [25, 5, 3, 2, 1, 0.5, 0];          // payout by distance from the jackpot bin
+  const BASE_BALLS = 100, HOLD_MS = 100, BASE_HEAVY = 0, BASE_SPLIT = 0;   // heavy/split balls are switched off for now (buttons hidden)
+  const PIN_R = 0.11, BALL_R = 0.22, G = 16, REST = 0.3, JITTER = 0.15, NUDGE = 0.4;
+  const BUMP_KICK = 17;   // center bumper launch speed (was 10)
+  // Every stage plays all its balls. Stars come from fixed scores: 300 = 1 star, 350 = 2, 400 = 3.
+  const STAR_SCORES = [300, 350, 400];
+  const BASE_TARGET = 300;   // target score for every stage
+  // How far (in pin spacings) each hazard may shift from its zone's center, sideways and up/down.
+  // A stage rolls a random offset for each of its hazards; retries in the same run keep the same layout.
+  const HZ_SPREAD = {
+    blinker: [1.2, 0], topRing: [1.3, 0.3], pendulum: [1.4, 0.4], portal: [1.6, 0.5],
+    sweeper: [1.0, 0.35], conveyor: [1.2, 0.35], laser: [1.4, 0.35],
+    centerRing: [1.2, 0.5], repulsor: [1.8, 1.2],
+    bumpers: [1.8, 0.6], flippers: [1.2, 0.4], pistons: [1.0, 0.5],
+    wind: [1.2, 0.35], spinner: [1.6, 0.5],
+    bars: [0, 0], trapdoor: [0, 0], fog: [0, 0],   // fixed: they belong to the 25x bin / the whole board
+  };
+  const rollPos = list => { const o = {}; for (const k of list) { const [mx, my] = HZ_SPREAD[k] || [0, 0]; o[k] = { dx: (Math.random() * 2 - 1) * mx, dy: (Math.random() * 2 - 1) * my }; } return o; };
+  const NOPOS = { dx: 0, dy: 0 };
+
+  // ---- Stage hazards ----
+  // All hazards guard the middle lane; the sides stay open. Hazard speeds climb with the stage number.
+  const HAZARDS = {
+    // slot = which part of the middle lane a hazard occupies; a stage never gets two hazards in the same slot.
+    // min = earliest stage a hazard can appear (the harshest ones wait until stage 6).
+    blinker:    { name: 'Blink wall',    desc: 'A wall of pins under the drop flickers on and off. Touch it while lit and the ball is flung out toward a side wall.', slot: 'top', cost: 20 },
+    topRing:    { name: 'Top ring',      desc: 'A ring of pins at the top of the middle lane spins around.', slot: 'upper', cost: 35 },
+    pendulum:   { name: 'Pendulum',      desc: 'A heavy bob swings fast across the middle and bats balls away hard.', slot: 'upper', cost: 30 },
+    portal:     { name: 'Portal',        desc: 'Balls that fall into the swirl pop out near a side wall.', slot: 'upper', cost: 35 },
+    sweeper:    { name: 'Sweeper',       desc: 'A sliding bar sweeps back and forth across the middle. Any ball that touches it is launched far out toward an edge.', slot: 'mid1', cost: 30 },
+    conveyor:   { name: 'Conveyor',      desc: 'A belt across the middle carries balls sideways in the direction it is moving, and it switches direction.', slot: 'mid1', cost: 25 },
+    laser:      { name: 'Laser gate',    desc: 'A beam pulses across the middle. Touch it while it is lit and the ball is gone.', slot: 'mid1', cost: 45, min: 6 },
+    centerRing: { name: 'Center ring',   desc: 'A spinning ring of pins guards the middle. Time the gap.', slot: 'mid', cost: 35 },
+    repulsor:   { name: 'Repulsor',      desc: 'A pulsing orb with a wide field that shoves balls hard away from the middle.', slot: 'mid', cost: 35 },
+    bumpers:    { name: 'Center bumper', desc: 'A big bumper right above the middle that blasts balls out toward the sides.', slot: 'low', cost: 30 },
+    flippers:   { name: 'Flippers',      desc: 'Two flippers flick balls up and outward. A perfect center drop slips between them.', slot: 'low', cost: 35 },
+    pistons:    { name: 'Pistons',       desc: 'Blocks punch out from the center line, then pull back in.', slot: 'low', cost: 30 },
+    wind:       { name: 'Center gust',   desc: 'A constant strong wind in the middle pushes balls outward.', slot: 'gust', cost: 25 },
+    spinner:    { name: 'Spinner',       desc: 'A spinning paddle guards the middle bins.', slot: 'spin', cost: 45 },
+    bars:       { name: 'Gate bars',     desc: 'The walls of the 25× bin slide in and out, closing it completely at times.', slot: 'bins', cost: 40 },
+    trapdoor:   { name: 'Trapdoor',      desc: 'A door on top of the 25× bin opens and closes on a timer. While shut it blocks every ball.', slot: 'bins', cost: 40 },
+    fog:        { name: 'Fog',           desc: 'Thick fog rolls over most of the board, fading in and out.', slot: 'fog', cost: 20, min: 6 },
+  };
+  // Hazard count goes up by one every other stage: stage 1 → 0, 2–3 → 1, 4–5 → 2, 6–7 → 3, ... (floor(stage / 2)),
+  // capped by how many lane zones are free. Every stage rolls a brand-new random set, and a stage never gets
+  // exactly the same set as the stage before it. A run keeps its plan, so retrying a stage replays the same hazards.
+  const hazardCount = s => Math.floor(s / 2);
+  const ALL_HAZ = Object.keys(HAZARDS);
+  const pickRandom = (pool, n) => { const a = pool.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
+  function pickHazards(base, n, s) {
+    const list = base.slice(), used = new Set(base.map(k => HAZARDS[k].slot));
+    for (const k of pickRandom(ALL_HAZ.filter(k => !base.includes(k) && (HAZARDS[k].min || 0) <= s), 99)) {
+      if (list.length >= n) break;
+      if (used.has(HAZARDS[k].slot)) continue;
+      list.push(k); used.add(HAZARDS[k].slot);
+    }
+    return list;
+  }
+  const sameSet = (a, b) => !!a && !!b && a.length === b.length && a.every(k => b.includes(k));
+  function planFor(s) {
+    if (!run.plan) run.plan = {};
+    if (run.plan[s]) return run.plan[s];
+    const n = Math.min(ALL_HAZ.length, hazardCount(s));
+    const prev = run.plan[s - 1];
+    let list = pickHazards([], n, s);
+    for (let tries = 0; tries < 30 && sameSet(list, prev); tries++) list = pickHazards([], n, s);
+    return run.plan[s] = list;
+  }
+  function stageCfg(s) {
+    if (!run.cfg) run.cfg = {};
+    if (run.cfg[s]) return run.cfg[s];
+    const list = run.kind === 'test' ? (run.plan && run.plan[s] || []) : s >= 2 ? planFor(s) : [];
+    const prev = run.plan && run.plan[s - 1] || [];
+    const added = list.filter(k => !prev.includes(k));
+    const shuffle = false;
+    const on = k => list.includes(k);
+    const c = {
+      period: Math.max(0.9, 3.4 - 0.2 * (s - 1)),
+      wobble: s >= 4 ? Math.min(0.5, 0.12 + 0.03 * (s - 4)) : 0,
+      blinker: on('blinker') ? { on: Math.max(0.9, 1.4 - 0.03 * (s - 2)), off: Math.max(0.55, 1.1 - 0.03 * (s - 2)) } : null,
+      sweeper: on('sweeper') ? Math.min(2.4, 1.1 + 0.06 * (s - 5)) : 0,
+      bumpers: on('bumpers'),
+      centerRing: on('centerRing') ? { gap: s >= 10 ? 2 : 3, w: Math.min(2.4, 1.0 + 0.07 * (s - 3)) } : null,
+      wind: on('wind') ? Math.min(11, 8 + 0.15 * (s - 4)) : 0,
+      bars: on('bars') ? { amp: 0.3, w: Math.min(2.4, 1.3 + 0.05 * (s - 6)) } : null,
+      spinner: on('spinner') ? Math.min(2.6, 1.4 + 0.06 * (s - 7)) : 0,
+      topRing: on('topRing') ? Math.min(2.4, 1.3 + 0.05 * (s - 8)) : 0,
+      pendulum: on('pendulum') ? Math.min(3.8, 2.6 + 0.06 * s) : 0,
+      portal: on('portal'),
+      conveyor: on('conveyor') ? Math.min(8, 6 + 0.08 * s) : 0,   // belt speed
+      laser: on('laser') ? { on: Math.min(1.3, 0.8 + 0.02 * s), off: Math.max(0.8, 1.4 - 0.02 * s) } : null,
+      repulsor: on('repulsor') ? Math.min(37.5, 25 + 0.6 * s) : 0,   // push strength (halved from 50–75)
+      flippers: on('flippers') ? Math.max(1.1, 2.0 - 0.04 * s) : 0,
+      pistons: on('pistons') ? Math.max(1.2, 2.2 - 0.04 * s) : 0,
+      trapdoor: on('trapdoor') ? Math.max(2.6, 4.2 - 0.08 * s) : 0,   // seconds per open/close cycle
+      fog: on('fog'),
+      list, added, shuffle, breather: false, pos: run.centered ? {} : rollPos(list),   // run.centered: test hook pins hazards to zone centers
+    };
+    // Every stage has the same target. (Each hazard's `cost` is kept in HAZARDS in case targets go back to
+    // scaling with the hazards in play.)
+    c.target = BASE_TARGET;
+    return run.cfg[s] = c;
+  }
+  const stageTarget = s => stageCfg(Math.max(1, s)).target;
+
+  const THEMES = [
+    { name: 'Brass Hall',   pin: '#e9b65c', ring: '#ff7a59', bar: '#c9974a', bump: '#ff7a59', wall: 'rgba(233,182,92,.35)', bg: ['#1d2142', '#171a31', '#121428'] },
+    { name: 'Neon Reef',    pin: '#5fd4c4', ring: '#ff9bd2', bar: '#3fa79a', bump: '#ff9bd2', wall: 'rgba(95,212,196,.35)',  bg: ['#0f2a33', '#0f1d29', '#0b141e'] },
+    { name: 'Ember Works',  pin: '#ff9d5c', ring: '#ffd166', bar: '#d0703a', bump: '#ffd166', wall: 'rgba(255,157,92,.35)',  bg: ['#2e1616', '#1f1213', '#150c0d'] },
+    { name: 'Violet Vault', pin: '#b99cff', ring: '#7ee0ff', bar: '#8a6fd6', bump: '#7ee0ff', wall: 'rgba(185,156,255,.35)', bg: ['#231a3d', '#1a1530', '#120f22'] },
+    { name: 'Frost Line',   pin: '#cfe8ff', ring: '#7fb2ff', bar: '#9bbad6', bump: '#7fb2ff', wall: 'rgba(207,232,255,.35)', bg: ['#1a2a3d', '#142030', '#0e1724'] },
+  ];
+  const worldOf = s => Math.floor((s - 1) / 5) % THEMES.length;
+
+  const PERKS = [
+    { id: 'balls', name: '+10 balls', desc: 'Every stage starts with 10 more balls.', apply: p => p.extraBalls += 10 },
+    { id: 'steady', name: 'Steady hand', desc: 'While you hold Drop, the dropper moves at half speed.', once: true, apply: p => p.steady = true },
+    { id: 'ones', name: 'Double ones', desc: '1× bins pay 2×.', once: true, apply: p => p.ones = true },
+    { id: 'zeros', name: 'Soft edges', desc: '0 bins pay 0.5.', once: true, apply: p => p.zeros = true },
+    { id: 'gold', name: 'Gold rush', desc: 'Every 7th ball is gold instead of every 10th.', once: true, apply: p => p.goldEvery = 7 },
+    { id: 'streak', name: 'Hot streak', desc: 'Combos build twice as fast.', once: true, apply: p => p.comboRate = 0.5 },
+  ];
+  const PERK_EVERY = 0;   // perks switched off for now (0 = never offered)
+  const freshPerks = () => ({ extraBalls: 0, steady: false, ones: false, zeros: false, heavyPlus: 0, splitPlus: 0, goldEvery: 10, comboRate: 0.25, owned: [] });
+
+  // ================= DOM =================
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const hist = $('hist'), dropBtn = $('drop'), overlay = $('overlay'), card = $('card'), toast = $('toast');
+  const heavyBtn = $('heavyBtn'), splitBtn = $('splitBtn'), comboEl = $('combo'), boardEl = $('board');
+
+  // ================= Save =================
+  let best = { stage: 1, unlocked: 1, total: 0, stars: {}, daily: null };
+  try { const s = JSON.parse(localStorage.getItem('peakdrop2') || 'null'); if (s) best = Object.assign(best, s); } catch (e) {}
+  if (!best.stars) best.stars = {};
+  if (!best.scores) best.scores = {};   // highest score ever reached on each stage
+  const save = () => { try { localStorage.setItem('peakdrop2', JSON.stringify(best)); } catch (e) {} };
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  // ================= Daily (seeded board) =================
+  function seeded(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    let a = h >>> 0;
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  const HAZ_NAMES = { blinker: 'Blink wall', bumpers: 'Center bumper', centerRing: 'Center ring', wind: 'Center gust', sweeper: 'Sweeper', bars: 'Gate bars', spinner: 'Spinner', topRing: 'Top ring' };
+  function dailyCfg(date) {
+    const rng = seeded('peakdrop-' + date);
+    const keys = Object.keys(HAZ_NAMES);
+    for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
+    const on = new Set(keys.slice(0, 4));
+    return {
+      period: 2.0 + rng() * 0.8, wobble: 0.25,
+      bumpers: on.has('bumpers'),
+      centerRing: on.has('centerRing') ? { gap: 2 + Math.floor(rng() * 2), w: 1.0 + rng() * 0.6 } : null,
+      wind: on.has('wind') ? 9 : 0,
+      bars: on.has('bars') ? { amp: 0.3, w: 1.5 } : null,
+      spinner: on.has('spinner') ? 1.9 : 0,
+      topRing: on.has('topRing') ? 1.4 : 0,
+      blinker: on.has('blinker') ? { on: 1.2, off: 0.9 } : null,
+      sweeper: on.has('sweeper') ? 1.4 : 0,
+      list: [...on].map(k => HAZ_NAMES[k]),
+      theme: Math.floor(rng() * THEMES.length),
+    };
+  }
+
+  // ================= Board =================
+  const slotH = 1.5, BAR_W = 0.12;
+  let lastY = 0, slotTop = 0, floorY = 0;
+  // Middle lane, top to bottom: blink wall 0.4, top ring 2.4, sweeper 4.5, center ring 7.0, bumper 10.1, gust 11.1–12.2, spinner 13.0, gate bars at the bins
+  const WIND_X = 3.4, SPIN_L = 1.45, SPIN_N = 9;
+  let WIND_CX = 0, WIND_Y0 = 0, WIND_Y1 = 0, SPIN_Y = 0, BLINK_Y = 0, SWEEP_Y = 0;
+  const BLINK_XS = [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2];     // blink wall: between the first two rows, right under the drop
+  const SWEEP_A = 2.0, SWEEP_XS = [-1.11, -0.74, -0.37, 0, 0.37, 0.74, 1.11];
+  const GATE = [HALF - 1, HALF];   // the two bars on either side of the 25× bin
+  const SWEEP = HALF - 0.2;
+  let cfg = { period: 3.4, wobble: 0, list: [] }, theme = THEMES[0];
+  let pins = [], rings = [], bumpers = [], bars = [], spinner = null, blink = null, sweep = null;
+  const balls = [], floats = [], sparks = [];
+  const windDust = Array.from({ length: 22 }, () => ({ x: (Math.random() * 2 - 1) * WIND_X, f: Math.random(), y: 0 }));
+  function fitLayout() {
+    lastY = (ROWS - 1) * SY; slotTop = lastY + 0.35; floorY = slotTop + slotH;
+    WIND_Y0 = ky(11.1); WIND_Y1 = ky(12.2); SPIN_Y = ky(13.0); BLINK_Y = SY / 2; SWEEP_Y = ky(4.5);
+    for (const w of windDust) w.y = WIND_Y0 + w.f * (WIND_Y1 - WIND_Y0);
+  }
+
+  // ---- Extra hazards: each is a small object with optional block(x,y) (clears static pins), update(dt),
+  // collide(b,R) → hit?, draw(X,Y,drawPin) and overlay (drawn above the balls). ----
+  let fx = [];
+  function hitSeg(b, x1, y1, x2, y2, rad, vpx, vpy) {
+    const ex = x2 - x1, ey = y2 - y1, L2 = ex * ex + ey * ey;
+    let t = L2 ? ((b.x - x1) * ex + (b.y - y1) * ey) / L2 : 0; t = Math.max(0, Math.min(1, t));
+    const cx = x1 + ex * t, cy = y1 + ey * t, RR = rad + BALL_R;
+    const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy);
+    if (!(d < RR && d > 0)) return false;
+    const nx = dx / d, ny = dy / d;
+    b.x = cx + nx * RR; b.y = cy + ny * RR;
+    const vn = (b.vx - vpx) * nx + (b.vy - vpy) * ny;
+    if (vn < 0) { b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
+    if (Math.abs(nx) < 0.08 && ny < 0) b.vx += (Math.random() < 0.5 ? -1 : 1) * NUDGE;
+    return true;
+  }
+  function hitDisc(b, x, y, r, vpx, vpy, kick) {
+    const dx = b.x - x, dy = b.y - y, RR = r + BALL_R, d = Math.hypot(dx, dy);
+    if (!(d < RR && d > 0)) return false;
+    const nx = dx / d, ny = dy / d;
+    b.x = x + nx * RR; b.y = y + ny * RR;
+    const vn = (b.vx - vpx) * nx + (b.vy - vpy) * ny;
+    if (vn < kick) { b.vx += (kick - vn) * nx; b.vy += (kick - vn) * ny; }
+    return true;
+  }
+  const ease = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  let portalSide = 1;
+  // Run stats: count each hazard once per ball that touched it
+  // Round highlights: tracked for the current stage only and shown on the result screen
+  function freshHL() { return { jackpots: 0, bestCombo: 0, bestBall: 0, golds: 0, zeros: 0, zapped: 0, bins: new Array(13).fill(0), hits: {} }; }
+  function noteHit(b, key) {
+    if (!key || b.demo || mode !== 'play') return;
+    if (!b.hz) b.hz = {};
+    if (b.hz[key]) return;
+    b.hz[key] = 1;
+    if (st.hl) st.hl.hits[key] = (st.hl.hits[key] || 0) + 1;
+    if (run.stats) run.stats.hits[key] = (run.stats.hits[key] || 0) + 1;
+  }
+  function zap(b) {
+    b.done = true; b.zapped = true; b.t = 0;
+    for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 0.5, c: '#ff4d6d' }); }
+    if (b.demo || mode !== 'play') return;
+    st.combo = 0;
+    if (run.stats) run.stats.zapped++;
+    if (st.hl) st.hl.zapped++;
+    floats.push({ x: b.x, y: b.y - 0.3, text: '✕', big: false, life: 0.8 });
+    tone(110, 0.25, 0.12, 'sawtooth');
+    const c = document.createElement('span');
+    c.className = 'chip'; c.textContent = '✕'; c.style.background = '#ff4d6d';
+    hist.insertBefore(c, hist.children[1] || null);
+    while (hist.children.length > 10) hist.lastChild.remove();
+    hud();
+  }
+
+  function makeExtras(c) {
+    const out = [];
+    const po = k => (c.pos && c.pos[k]) || NOPOS;
+    if (c.pendulum) {
+      const L = 3.0, PX = po('pendulum').dx, PY = ky(3.1) + po('pendulum').dy - L, A = 0.95, BR = 0.45, w = c.pendulum;
+      out.push({ key: 'pendulum', 
+        bx: PX, by: PY + L, vx: 0, vy: 0, flash: 0,
+        block: (x, y) => { const d = Math.hypot(x - PX, y - PY), a = Math.atan2(x - PX, y - PY); return Math.abs(d - L) < 0.85 && Math.abs(a) < A + 0.3; },
+        update(dt) {
+          const th = A * Math.sin(envT * w), dth = A * w * Math.cos(envT * w);
+          this.bx = PX + L * Math.sin(th); this.by = PY + L * Math.cos(th);
+          this.vx = L * Math.cos(th) * dth; this.vy = -L * Math.sin(th) * dth;
+          this.flash = Math.max(0, this.flash - dt * 4);
+        },
+        collide(b) { if (hitDisc(b, this.bx, this.by, BR, this.vx * 1.4, this.vy * 1.4, 8)) { this.flash = 1; if (!b.demo) tone(260, 0.1, 0.08, 'square'); return true; } return false; },
+        draw(X, Y) {
+          ctx.strokeStyle = theme.ring; ctx.globalAlpha = 0.5; ctx.lineWidth = Math.max(2, 0.08 * S); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(X(PX), Y(PY)); ctx.lineTo(X(this.bx), Y(this.by)); ctx.stroke(); ctx.globalAlpha = 1;
+          ctx.fillStyle = theme.ring; ctx.beginPath(); ctx.arc(X(PX), Y(PY), 0.12 * S, 0, 7); ctx.fill();
+          const g = ctx.createRadialGradient(X(this.bx) - BR * S * 0.3, Y(this.by) - BR * S * 0.3, 1, X(this.bx), Y(this.by), BR * S);
+          g.addColorStop(0, '#fff3d6'); g.addColorStop(1, theme.ring);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(this.bx), Y(this.by), BR * S * (1 + this.flash * 0.1), 0, 7); ctx.fill();
+        },
+      });
+    }
+    if (c.portal) {
+      const EX = po('portal').dx, EY = ky(2.5) + po('portal').dy, ER = 1.0, OX = 5.0, OY = ky(2.0);   // ER: center portal radius (was 0.5)
+      out.push({ key: 'portal', 
+        block: (x, y) => Math.hypot(x - EX, y - EY) < ER + 0.5 || Math.hypot(Math.abs(x) - OX, y - OY) < 0.8,
+        collide(b) {
+          if (b.ported || Math.hypot(b.x - EX, b.y - EY) > ER - 0.08) return false;
+          b.ported = true; portalSide = -portalSide; noteHit(b, 'portal');
+          for (let i = 0; i < 8; i++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, life: 0.4, c: '#9b6bff' }); }
+          b.x = portalSide * OX; b.y = OY; b.vx = portalSide * 1.5; b.vy = Math.min(b.vy, 1.5); b.trail = [];
+          if (!b.demo) tone(760, 0.18, 0.08, 'sine');
+          return false;
+        },
+        draw(X, Y) {
+          const ring = (x, y, r, spin) => {
+            ctx.strokeStyle = '#9b6bff'; ctx.lineWidth = Math.max(2, 0.07 * S);
+            for (let i = 0; i < 3; i++) { const a = spin + i * 2.1; ctx.beginPath(); ctx.arc(X(x), Y(y), r * S, a, a + 1.4); ctx.stroke(); }
+            ctx.fillStyle = 'rgba(155,107,255,.18)'; ctx.beginPath(); ctx.arc(X(x), Y(y), r * S, 0, 7); ctx.fill();
+          };
+          ring(EX, EY, ER, envT * 3);
+          ring(-OX, OY, 0.35, -envT * 3); ring(OX, OY, 0.35, -envT * 3);
+        },
+      });
+    }
+    if (c.conveyor) {
+      // A belt that runs one way and flips every 3.5 s. Balls crossing it get carried sideways in the belt's direction.
+      const Y0 = ky(4.5) + po('conveyor').dy, CX = po('conveyor').dx, HW = 3.2, FLIP = 3.5, V = c.conveyor;
+      out.push({ key: 'conveyor',
+        dir: 1,
+        update() { this.dir = Math.floor(envT / FLIP) % 2 === 0 ? 1 : -1; },
+        collide(b) {
+          if (Math.abs(b.y - Y0) > 0.32 || Math.abs(b.x - CX) > HW) return false;
+          noteHit(b, 'conveyor');
+          b.vx += (this.dir * V - b.vx) * 12 / 300;   // grip: pull the ball toward belt speed while it is on the belt
+          return false;
+        },
+        draw(X, Y) {
+          ctx.fillStyle = 'rgba(126,224,255,.14)'; rr(X(CX - HW), Y(Y0 - 0.25), HW * 2 * S, 0.5 * S, 0.25 * S); ctx.fill();
+          ctx.strokeStyle = 'rgba(126,224,255,.6)'; ctx.lineWidth = Math.max(1.5, 0.05 * S);
+          const d = this.dir, offs = (envT * V * 0.4) % 0.8;
+          ctx.beginPath();
+          for (let x = -HW + 0.2; x < HW - 0.2; x += 0.8) {
+            const cx = d > 0 ? x + offs : x + 0.8 - offs; if (cx > HW - 0.2 || cx < -HW + 0.2) continue;
+            ctx.moveTo(X(CX + cx - d * 0.12), Y(Y0 - 0.14)); ctx.lineTo(X(CX + cx + d * 0.06), Y(Y0)); ctx.lineTo(X(CX + cx - d * 0.12), Y(Y0 + 0.14));
+          }
+          ctx.stroke();
+        },
+      });
+    }
+    if (c.laser) {
+      const Y0 = ky(4.6) + po('laser').dy, CX = po('laser').dx, HW = 2.8, ON = c.laser.on, OFF = c.laser.off;
+      out.push({ key: 'laser', 
+        lit: false, warn: false,
+        update() { const per = ON + OFF, t = envT % per; this.lit = t < ON; this.warn = !this.lit && per - t < 0.4; },
+        collide(b) { if (this.lit && Math.abs(b.y - Y0) < BALL_R + 0.04 && Math.abs(b.x - CX) < HW) { noteHit(b, 'laser'); zap(b); } return false; },
+        draw(X, Y) {
+          ctx.fillStyle = '#5a2030';
+          for (const sx of [-1, 1]) { rr(X(CX + sx * HW) - 0.12 * S, Y(Y0) - 0.18 * S, 0.24 * S, 0.36 * S, 0.06 * S); ctx.fill(); }
+          if (this.lit) {
+            ctx.strokeStyle = 'rgba(255,77,109,.35)'; ctx.lineWidth = 0.22 * S;
+            ctx.beginPath(); ctx.moveTo(X(CX - HW), Y(Y0)); ctx.lineTo(X(CX + HW), Y(Y0)); ctx.stroke();
+            ctx.strokeStyle = '#ff8fa3'; ctx.lineWidth = Math.max(1.5, 0.06 * S);
+            ctx.beginPath(); ctx.moveTo(X(CX - HW), Y(Y0)); ctx.lineTo(X(CX + HW), Y(Y0)); ctx.stroke();
+          } else if (this.warn && Math.floor(envT * 12) % 2) {
+            ctx.strokeStyle = 'rgba(255,77,109,.5)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(X(CX - HW), Y(Y0)); ctx.lineTo(X(CX + HW), Y(Y0)); ctx.stroke();
+          }
+        },
+      });
+    }
+    if (c.repulsor) {
+      const CX = po('repulsor').dx, CY = ky(7.0) + po('repulsor').dy, CORE = 0.35, FIELD = 3.6, F = c.repulsor;   // FIELD: range (was 2.2)
+      out.push({ key: 'repulsor', 
+        p: 1,
+        block: (x, y) => Math.hypot(x - CX, y - CY) < 0.9,
+        update() { this.p = 0.55 + 0.45 * Math.sin(envT * 2.5); },
+        collide(b) {
+          const dx = b.x - CX, dy = b.y - CY, d = Math.hypot(dx, dy);
+          if (d < FIELD && d > 0.01) { noteHit(b, 'repulsor'); const f = F * this.p * (1 - d / FIELD) / 300; b.vx += dx / d * f; b.vy += dy / d * f * 0.35; }
+          return hitDisc(b, CX, CY, CORE, 0, 0, 3.5);   // core bounce (halved from 7)
+        },
+        draw(X, Y) {
+          for (let i = 0; i < 3; i++) {
+            const r = ((envT * 0.8 + i / 3) % 1) * FIELD;
+            ctx.strokeStyle = theme.ring; ctx.globalAlpha = 0.35 * (1 - r / FIELD) * this.p; ctx.lineWidth = Math.max(1, 0.04 * S);
+            ctx.beginPath(); ctx.arc(X(CX), Y(CY), r * S, 0, 7); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          const g = ctx.createRadialGradient(X(CX), Y(CY), 1, X(CX), Y(CY), CORE * S * 1.6);
+          g.addColorStop(0, '#fff3d6'); g.addColorStop(0.5, theme.ring); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(CX), Y(CY), CORE * S * 1.6, 0, 7); ctx.fill();
+        },
+      });
+    }
+    if (c.flippers) {
+      const PER = c.flippers, Y0 = ky(10.0) + po('flippers').dy, FX = po('flippers').dx, LEN = 1.3, N = 5;
+      const defs = [{ px: FX - 0.25, a0: Math.PI - 0.45, a1: Math.PI + 0.5, off: 0 }, { px: FX + 0.25, a0: 0.45, a1: -0.5, off: PER / 2 }];
+      out.push({ key: 'flippers', 
+        st: defs.map(d => ({ ...d, a: d.a0, w: 0, glow: new Array(N).fill(0) })),
+        block: (x, y) => defs.some(d => Math.hypot(x - d.px, y - Y0) < LEN + 0.45),
+        update(dt) {
+          for (const f of this.st) {
+            const t = (envT + f.off) % PER;
+            let k, dk;
+            if (t < 0.1) { k = t / 0.1; dk = 10; } else if (t < 0.2) { k = 1; dk = 0; } else if (t < 0.5) { k = 1 - (t - 0.2) / 0.3; dk = -1 / 0.3; } else { k = 0; dk = 0; }
+            f.a = f.a0 + (f.a1 - f.a0) * k; f.w = (f.a1 - f.a0) * dk;
+            for (let i = 0; i < N; i++) f.glow[i] = Math.max(0, f.glow[i] - dt * 3);
+          }
+        },
+        collide(b, R) {
+          if (Math.abs(b.y - Y0) > LEN + 0.5) return false;
+          let hit = false;
+          for (const f of this.st) for (let i = 0; i < N; i++) {
+            const t = 0.15 + i * (LEN - 0.15) / (N - 1);
+            const px = f.px + t * Math.cos(f.a), py = Y0 + t * Math.sin(f.a);
+            if (hitPin(b, px, py, R, -f.w * (py - Y0), f.w * (px - f.px))) { f.glow[i] = 1; hit = true; }
+          }
+          return hit;
+        },
+        draw(X, Y, drawPin) {
+          for (const f of this.st) {
+            ctx.strokeStyle = theme.ring; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(3, 0.18 * S); ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(X(f.px), Y(Y0)); ctx.lineTo(X(f.px + LEN * Math.cos(f.a)), Y(Y0 + LEN * Math.sin(f.a))); ctx.stroke();
+            ctx.globalAlpha = 1;
+            for (let i = 0; i < N; i++) { const t = 0.15 + i * (LEN - 0.15) / (N - 1); drawPin(f.px + t * Math.cos(f.a), Y0 + t * Math.sin(f.a), f.glow[i], theme.ring); }
+          }
+        },
+      });
+    }
+    if (c.pistons) {
+      const PER = c.pistons, Y0 = ky(10.1) + po('pistons').dy, CX = po('pistons').dx, HEAD = 0.5, MIN = 0.08, MAX = 1.8;
+      out.push({ key: 'pistons', 
+        hx: MIN, v: 0,
+        block: (x, y) => Math.abs(y - Y0) < 0.6 && Math.abs(x - CX) < MAX + HEAD + 0.3,
+        update() {
+          const t = envT % PER;
+          if (t < 0.12) { this.hx = MIN + (MAX - MIN) * t / 0.12; this.v = (MAX - MIN) / 0.12; }
+          else if (t < 0.4) { this.hx = MAX; this.v = 0; }
+          else if (t < 1.0) { this.hx = MAX - (MAX - MIN) * (t - 0.4) / 0.6; this.v = -(MAX - MIN) / 0.6; }
+          else { this.hx = MIN; this.v = 0; }
+        },
+        collide(b) {
+          if (Math.abs(b.y - Y0) > 0.6) return false;
+          const a = hitSeg(b, CX - this.hx - HEAD, Y0, CX - this.hx, Y0, 0.16, -this.v, 0);
+          const c2 = hitSeg(b, CX + this.hx, Y0, CX + this.hx + HEAD, Y0, 0.16, this.v, 0);
+          return a || c2;
+        },
+        draw(X, Y) {
+          ctx.strokeStyle = theme.bar; ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1.5, 0.06 * S);
+          ctx.beginPath(); ctx.moveTo(X(CX - this.hx), Y(Y0)); ctx.lineTo(X(CX + this.hx), Y(Y0)); ctx.stroke(); ctx.globalAlpha = 1;
+          ctx.fillStyle = theme.ring;
+          rr(X(CX - this.hx - HEAD), Y(Y0) - 0.16 * S, HEAD * S, 0.32 * S, 0.08 * S); ctx.fill();
+          rr(X(CX + this.hx), Y(Y0) - 0.16 * S, HEAD * S, 0.32 * S, 0.08 * S); ctx.fill();
+          ctx.fillStyle = theme.bar; ctx.beginPath(); ctx.arc(X(CX), Y(Y0), 0.1 * S, 0, 7); ctx.fill();
+        },
+      });
+    }
+    if (c.trapdoor) {
+      // A peaked door on top of the 25x bin. Each half is hinged at a bin wall and swings out of the way to open,
+      // then swings back to close. Cycle: shut 55% → opening → open 30% → closing. It blinks just before it opens.
+      const Y0 = lastY - 0.02, PEAK = 0.22, L = -0.5, Rt = 0.5, PER = c.trapdoor;
+      out.push({ key: 'trapdoor',
+        o: 0, warn: false,
+        update() {
+          const t = (envT % PER) / PER;
+          this.o = t < 0.55 ? 0 : t < 0.62 ? (t - 0.55) / 0.07 : t < 0.92 ? 1 : 1 - (t - 0.92) / 0.08;
+          this.warn = t > 0.45 && t < 0.55;
+        },
+        // each half runs from its hinge toward the peak; it shrinks back to the hinge as the door opens
+        halves() {
+          const k = 1 - this.o;
+          if (k < 0.04) return [];
+          return [[L, Y0, L + (0 - L) * k, Y0 + (-PEAK) * k], [Rt, Y0, Rt + (0 - Rt) * k, Y0 + (-PEAK) * k]];
+        },
+        collide(b) {
+          if (Math.abs(b.y - Y0) > 0.6 || Math.abs(b.x) > 0.85) return false;
+          let h = false;
+          for (const [x1, y1, x2, y2] of this.halves()) h = hitSeg(b, x1, y1, x2, y2, 0.07, 0, 0) || h;
+          if (h && this.o < 0.05 && Math.abs(b.vx) < 0.6) b.vx += (b.x < 0 ? -1 : 1) * 0.8;   // never rest on a shut door
+          return h;
+        },
+        draw(X, Y) {
+          const hs = this.halves();
+          if (this.o < 0.05) {
+            ctx.fillStyle = theme.ring; ctx.globalAlpha = 0.25;
+            ctx.beginPath(); ctx.moveTo(X(L), Y(Y0)); ctx.lineTo(X(0), Y(Y0 - PEAK)); ctx.lineTo(X(Rt), Y(Y0)); ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.strokeStyle = this.warn && Math.floor(envT * 10) % 2 ? '#fff3d6' : theme.ring;
+          ctx.lineWidth = Math.max(3, 0.14 * S); ctx.lineCap = 'round';
+          ctx.beginPath(); for (const [x1, y1, x2, y2] of hs) { ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); } ctx.stroke();
+          // hinges
+          ctx.fillStyle = theme.ring;
+          for (const hx of [L, Rt]) { ctx.beginPath(); ctx.arc(X(hx), Y(Y0), 0.08 * S, 0, 7); ctx.fill(); }
+        },
+      });
+    }
+    if (c.fog) {
+      // A grid of drifting cloud puffs covering the board from the top row down to just above the bins
+      // (bins stay readable). The whole bank fades between nearly clear and nearly solid every ~6 s.
+      const COLS = 6, ROWS_F = 7, PER = 6.2, y0 = 0.2, y1 = lastY - 1.0;
+      const blobs = [];
+      for (let r = 0; r < ROWS_F; r++) for (let q = 0; q < COLS; q++) {
+        blobs.push({ x: -WALL + 0.6 + q * (2 * WALL - 1.2) / (COLS - 1) + (Math.random() - 0.5) * 0.6,
+                     y: y0 + r * (y1 - y0) / (ROWS_F - 1) + (Math.random() - 0.5) * 0.5,
+                     r: 2.1 + Math.random() * 0.6, ph: Math.random() * 6 });
+      }
+      out.push({ key: 'fog',
+        overlay: true, a: 0,
+        update() { const t = (envT % PER) / PER; this.a = 0.08 + 0.88 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)); },
+        draw(X, Y) {
+          ctx.globalAlpha = this.a;
+          for (const bl of blobs) {
+            const x = bl.x + Math.sin(envT * 0.35 + bl.ph) * 0.5, y = bl.y + Math.cos(envT * 0.27 + bl.ph) * 0.35;
+            const g = ctx.createRadialGradient(X(x), Y(y), 1, X(x), Y(y), bl.r * S);
+            g.addColorStop(0, theme.bg[1]); g.addColorStop(0.55, theme.bg[1] + 'ee'); g.addColorStop(1, theme.bg[1] + '00');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(x), Y(y), bl.r * S, 0, 7); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        },
+      });
+    }
+    return out;
+  }
+
+  function buildBoard(c) {
+    fitLayout(); layout();
+    fx = makeExtras(c);
+    cfg = c;
+    rings = [];
+    const pz = k => (c.pos && c.pos[k]) || NOPOS;
+    if (c.centerRing) rings.push({ key: 'centerRing', cx: pz('centerRing').dx, cy: ky(7.0) + pz('centerRing').dy, R: 1.9, n: 19, gap: c.centerRing.gap, w: c.centerRing.w });
+    if (c.topRing) rings.push({ key: 'topRing', cx: pz('topRing').dx, cy: ky(2.4) + pz('topRing').dy, R: 1.3, n: 13, gap: 3, w: -c.topRing });
+    for (const q of rings) { q.a = Math.random() * Math.PI * 2; q.glow = new Array(q.n).fill(0); }
+    bumpers = c.bumpers ? [{ x: pz('bumpers').dx, y: ky(10.1) + pz('bumpers').dy, r: 0.65, flash: 0 }] : [];
+    spinner = c.spinner ? { cx: pz('spinner').dx, cy: SPIN_Y + pz('spinner').dy, w: c.spinner, a: Math.random() * Math.PI, glow: new Array(SPIN_N).fill(0) } : null;
+    blink = c.blinker ? { on: c.blinker.on, off: c.blinker.off, lit: true, warn: 0, glow: new Array(BLINK_XS.length).fill(0), xs: BLINK_XS.map(x => x + pz('blinker').dx) } : null;
+    SWEEP_Y = ky(4.5) + pz('sweeper').dy;
+    WIND_Y0 = ky(11.1) + pz('wind').dy; WIND_Y1 = ky(12.2) + pz('wind').dy; WIND_CX = pz('wind').dx;
+    for (const w of windDust) w.y = WIND_Y0 + w.f * (WIND_Y1 - WIND_Y0);
+    sweep = c.sweeper ? { w: c.sweeper, cx: pz('sweeper').dx, x: pz('sweeper').dx, vx: 0, glow: new Array(SWEEP_XS.length).fill(0) } : null;
+    pins = [];
+    for (let r = 0; r < ROWS; r++) {
+      const off = (ROWS - 1 - r) % 2 === 0 ? 0.5 : 0;
+      const n = off ? SLOTS + 1 : SLOTS;
+      for (let j = 0; j < n; j++) {
+        const x = j - (n - 1) / 2, y = r * SY;
+        if (rings.some(q => Math.hypot(x - q.cx, y - q.cy) < q.R + 0.5)) continue;
+        if (bumpers.some(q => Math.hypot(x - q.x, y - q.y) < q.r + 0.5)) continue;
+        if (spinner && Math.hypot(x - spinner.cx, y - spinner.cy) < SPIN_L + 0.45) continue;
+        if (blink && Math.abs(x - blink.xs[3]) < 1.7 && y < SY + 0.14) continue;
+        if (sweep && Math.abs(y - SWEEP_Y) < 0.5 && Math.abs(x - sweep.cx) < SWEEP_A + 1.4) continue;
+        if (fx.some(h => h.block && h.block(x, y))) continue;
+        pins.push({ x, y, glow: 0 });
+      }
+    }
+    bars = [];
+    for (let k = 0; k < SLOTS - 1; k++) { const bx = k - HALF + 0.5; bars.push({ bx, x: bx, vx: 0, y0: lastY, y1: floorY }); }
+  }
+
+  function setTheme(i) {
+    theme = THEMES[i];
+    boardEl.style.setProperty('--b1', theme.bg[0]);
+    boardEl.style.setProperty('--b2', theme.bg[1]);
+    boardEl.style.setProperty('--b3', theme.bg[2]);
+  }
+
+  // Payouts follow the jackpot bin, which can move
+  let center = HALF, mults = [], slotCols = [], pulses = new Array(SLOTS).fill(0);
+  const stops = [[255, 201, 74], [255, 122, 89], [84, 88, 156]];
+  function colorFor(d, v) {
+    if (v === 0) return { css: '#3a3d5c', dark: true };
+    const t = Math.min(d, 6) / 6;
+    const a = t < 0.35 ? 0 : 1, f = t < 0.35 ? t / 0.35 : (t - 0.35) / 0.65;
+    const c = stops[a].map((x, i) => Math.round(x + (stops[a + 1][i] - x) * f));
+    return { css: `rgb(${c})`, dark: t > 0.6 };
+  }
+  function payout(d) {
+    let v = VALUES[Math.min(d, 6)];
+    if (v === 1 && run.perks.ones) v = 2;
+    if (v === 0 && run.perks.zeros) v = 0.5;
+    return v;
+  }
+  function setCenter(c) {
+    center = c;
+    mults = []; slotCols = [];
+    for (let k = 0; k < SLOTS; k++) { const d = Math.abs(k - c); mults.push(payout(d)); slotCols.push(colorFor(d, mults[k])); }
+  }
+  const label = m => m >= 1 ? m + '×' : m === 0 ? '0' : String(m).replace('0.', '.');
+
+  // ================= State =================
+  let mode = 'title'; // title | intro | play | result | menu
+  let run = { kind: 'campaign', perks: freshPerks(), headStart: 0, total: 0 };
+  let st = { stage: 1, score: 0, ballsLeft: BASE_BALLS, dropped: 0, heavy: BASE_HEAVY, split: BASE_SPLIT, armed: null, combo: 0, targetHit: false, hl: freshHL() };
+  let dropX = 0, phase = 0, wobbleT = 0, envT = 0, windNow = 0, shake = 0;
+  setCenter(HALF);
+
+  // ================= Layout =================
+  let S = 1, OX = 0, OY = 0, W = 0, H = 0, dpr = 1;
+  function layout() {
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const topPad = 2.0, totalH = topPad + floorY + 0.35;
+    S = Math.min(W / (WALL * 2 + 0.5), H / totalH);
+    OX = W / 2; OY = (H - totalH * S) / 2 + topPad * S;
+  }
+  new ResizeObserver(layout).observe(cv);
+  layout();
+
+  // ================= Sound =================
+  let ac = null, soundOn = false, lastTick = 0;
+  const soundBtn = $('sound');
+  soundBtn.onclick = () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? 'Sound on' : 'Sound off';
+    if (soundOn && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  };
+  function tone(freq, dur, vol, type = 'triangle') {
+    if (!soundOn || !ac || mode === 'title' || mode === 'menu') return;
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  }
+
+  // ================= HUD =================
+  const fmt = n => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const comboMult = () => Math.min(3, 1 + run.perks.comboRate * Math.max(0, st.combo - 1));
+  function runTotal() {
+    const sc = run.scores || {};
+    let t = 0;
+    for (const k in sc) if (+k !== st.stage) t += sc[k];
+    if (mode === 'play' || !(st.stage in sc)) t += st.score;
+    else t += sc[st.stage];
+    return Math.round(t * 10) / 10;
+  }
+  function runStars() {
+    const sb = run.starsBy || {};
+    let t = 0;
+    for (const k in sb) if (+k !== st.stage) t += sb[k];
+    if (mode === 'play' || !(st.stage in sb)) t += starsFor(st.score, stageTarget(st.stage));
+    else t += sb[st.stage];
+    return t;
+  }
+  function hud() {
+    const daily = run.kind === 'daily';
+    $('stageLbl').textContent = daily ? 'Today' : run.kind === 'test' ? 'Test' : 'Stage';
+    $('stage').textContent = daily ? 'Daily' : st.stage;
+    $('score').textContent = fmt(st.score);
+    if (daily) {
+      const prevBest = best.daily && best.daily.best ? best.daily.best : 0;
+      $('target').textContent = 'Score attack';
+      $('fill').style.width = Math.min(100, st.score / 600 * 100) + '%';
+      $('bar').classList.toggle('hit', prevBest > 0 && st.score > prevBest);
+    } else {
+      const target = stageTarget(st.stage);
+      $('target').textContent = 'Target ' + fmt(target);
+      $('fill').style.width = Math.min(100, st.score / target * 100) + '%';
+      $('bar').classList.toggle('hit', st.score >= target);
+    }
+    $('balls').textContent = st.ballsLeft;
+    $('totalRow').hidden = daily;
+    $('total').textContent = fmt(runTotal());
+    $('runStars').textContent = '★ ' + (daily ? 0 : runStars());
+    const playing = mode === 'play';
+    dropBtn.disabled = !playing || st.ballsLeft <= 0;
+    $('heavyN').textContent = st.heavy; $('splitN').textContent = st.split;
+    heavyBtn.disabled = !playing || st.heavy <= 0;
+    splitBtn.disabled = !playing || st.split <= 0;
+    heavyBtn.classList.toggle('armed', st.armed === 'heavy');
+    splitBtn.classList.toggle('armed', st.armed === 'split');
+    const cm = comboMult();
+    comboEl.hidden = !(playing && cm > 1);
+    comboEl.textContent = `Combo ×${fmt(cm)}`;
+  }
+  function flash(text) {
+    toast.textContent = text; toast.classList.add('on');
+    clearTimeout(flash.t); flash.t = setTimeout(() => toast.classList.remove('on'), 1400);
+  }
+
+  // ================= Dropping =================
+  const nextIsGold = () => (st.dropped + 1) % run.perks.goldEvery === 0;
+  function spawn(o) {
+    balls.push(Object.assign({ x: dropX + (Math.random() - 0.5) * 0.06, y: -1.1, vx: (Math.random() - 0.5) * 0.2, vy: 0, done: false, t: 0, last: -1, demo: false, kind: 'normal', gold: false, trail: [] }, o));
+  }
+  function drop() {
+    if (mode !== 'play' || st.ballsLeft <= 0 || slow.active) return false;
+    const gold = nextIsGold();
+    let kind = 'normal';
+    if (st.armed === 'heavy' && st.heavy > 0) { kind = 'heavy'; st.heavy--; }
+    if (st.armed === 'split' && st.split > 0) { kind = 'split'; st.split--; }
+    st.armed = null;
+    st.ballsLeft--; st.dropped++;
+    if (run.stats) run.stats.balls++;
+    spawn({ kind, gold });
+    if (cfg.shifting && st.dropped % 20 === 0 && st.ballsLeft > 0) {
+      let c; do { c = 2 + Math.floor(Math.random() * 9); } while (c === center);
+      setCenter(c);
+      flash('25× moved!');
+      tone(440, 0.3, 0.1, 'square');
+    }
+    hud();
+    return true;
+  }
+  function armPower(kind) {
+    if (mode !== 'play') return;
+    if ((kind === 'heavy' ? st.heavy : st.split) <= 0) return;
+    st.armed = st.armed === kind ? null : kind;
+    hud();
+  }
+  heavyBtn.onclick = () => armPower('heavy');
+  splitBtn.onclick = () => armPower('split');
+
+  function land(b, k) {
+    b.done = true;
+    pulses[k] = 1;
+    if (b === slow.ball && slow.active) { slow.active = false; slow.hold = 0.5; }
+    if (b.demo || mode !== 'play') return;
+    const m = mults[k], d = Math.abs(k - center);
+    if (d === 0) st.combo++; else if (m < 2) st.combo = 0;
+    const pts = Math.round(m * (b.gold ? 2 : 1) * comboMult() * 10) / 10;
+    st.score = Math.round((st.score + pts) * 10) / 10;
+    if (st.hl) {
+      const H = st.hl;
+      if (d === 0) H.jackpots++;
+      if (b.gold) H.golds++;
+      if (m === 0) H.zeros++;
+      H.bins[k]++;
+      H.bestCombo = Math.max(H.bestCombo, st.combo);
+      H.bestBall = Math.max(H.bestBall, pts);
+    }
+    if (run.stats) {
+      const S = run.stats;
+      S.points = Math.round((S.points + pts) * 10) / 10;
+      if (d === 0) S.jackpots++;
+      if (b.gold) S.golds++;
+      S.bestCombo = Math.max(S.bestCombo, st.combo);
+    }
+    const bx = (k === 0 ? -WALL : bars[k - 1].x), ex = (k === SLOTS - 1 ? WALL : bars[k].x);
+    const mx = (bx + ex) / 2;
+    floats.push({ x: mx, y: slotTop - 0.3, text: '+' + fmt(pts), big: d === 0 || pts >= 10, life: 1 });
+    if (d === 0) {
+      shake = 1;
+      for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI - Math.PI; const v = 3 + Math.random() * 5; sparks.push({ x: mx, y: floorY - 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.8 + Math.random() * 0.4, c: b.gold ? '#fff3c4' : '#ffc94a' }); }
+      tone(880 + Math.min(st.combo, 8) * 60, 0.35, 0.12, 'square');
+    } else tone(m === 0 ? 140 : 300 + m * 60, 0.15, 0.1, 'sine');
+    const c = document.createElement('span');
+    c.className = 'chip' + (b.gold ? ' gold' : ''); c.textContent = label(m) + (b.gold ? '×2' : '');
+    c.style.background = slotCols[k].css;
+    if (slotCols[k].dark) c.style.color = 'var(--text)';
+    hist.insertBefore(c, hist.children[1] || null);
+    while (hist.children.length > 10) hist.lastChild.remove();
+    if (run.kind !== 'daily' && !st.targetHit && st.score >= stageTarget(st.stage)) {
+      st.targetHit = true;
+      if (slow.active) { slow.active = false; slow.hold = 0.5; }
+      flash('Target hit! Keep going');
+      tone(1040, 0.5, 0.12, 'square');
+    }
+    hud();
+  }
+
+  // ================= Physics =================
+  function hitPin(b, px, py, R, vpx, vpy) {
+    const dx = b.x - px, dy = b.y - py;
+    if (Math.abs(dy) > R || Math.abs(dx) > R) return false;
+    const d = Math.hypot(dx, dy);
+    if (!(d < R && d > 0)) return false;
+    const nx = dx / d, ny = dy / d;
+    b.x = px + nx * R; b.y = py + ny * R;
+    const vn = (b.vx - vpx) * nx + (b.vy - vpy) * ny;
+    if (vn >= 0) return false;
+    b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny;
+    b.vx += (Math.random() - 0.5) * JITTER;
+    if (Math.abs(nx) < 0.08) b.vx += (Math.random() < 0.5 ? -1 : 1) * NUDGE;
+    return true;
+  }
+  function ping(b, id, y) {
+    if (b.last === id || b.demo) return;
+    b.last = id;
+    const now = performance.now();
+    if (now - lastTick > 28) { lastTick = now; tone(900 + y * 30 + Math.random() * 80, 0.05, 0.035); }
+  }
+
+  // Slow-mo finisher: when a ball drops between the bin walls and its bin will finish the target,
+  // time slows and the camera zooms in on it until it lands.
+  const SLOW_F = 0.12;
+  const slow = { active: false, used: false, ball: null, z: 1, fx: 0, fy: 0, hold: 0 };
+  function resetSlow() { slow.active = false; slow.used = false; slow.ball = null; slow.hold = 0; }
+  function checkFinisher(b) {
+    if (slow.used || mode !== 'play' || run.kind === 'daily' || st.targetHit || b.demo || b.done || b.y < lastY + 0.2) return;
+    let k = 0; for (const bar of bars) if (bar.x < b.x) k++;
+    const m = mults[k], d = Math.abs(k - center);
+    const combo = d === 0 ? st.combo + 1 : m < 2 ? 0 : st.combo;
+    const cm = Math.min(3, 1 + run.perks.comboRate * Math.max(0, combo - 1));
+    const pts = m * (b.gold ? 2 : 1) * cm;
+    if (st.score + pts < stageTarget(st.stage)) return;
+    slow.active = true; slow.used = true; slow.ball = b; slow.fx = b.x; slow.fy = b.y;
+    stopHold();
+    tone(220, 0.6, 0.08, 'sine');
+  }
+  let demoClock = 0;
+  function step(dt) {
+    const R = PIN_R + BALL_R, edge = WALL - BALL_R;
+    wobbleT += dt; envT += dt;
+    let speed = 1 + cfg.wobble * Math.sin(wobbleT * 2.3) * Math.sin(wobbleT * 0.9 + 1);
+    if (holdTimer && run.perks.steady && mode === 'play') speed *= 0.5;
+    phase += dt * speed * 2 * Math.PI / cfg.period;
+    dropX = SWEEP * Math.sin(phase);
+
+    // gust pulses on and off (0 → full), always blowing away from the center
+    windNow = cfg.wind || 0;   // always on
+    if (cfg.bars) {
+      const sn = Math.sin(envT * cfg.bars.w), cs = Math.cos(envT * cfg.bars.w);
+      for (const gi of GATE) { const bar = bars[gi], sg = Math.sign(bar.bx); bar.x = bar.bx + sg * cfg.bars.amp * sn; bar.vx = sg * cfg.bars.amp * cfg.bars.w * cs; }
+    }
+    if (blink) {
+      const per = blink.on + blink.off, t = envT % per;
+      blink.lit = t < blink.on;
+      blink.warn = !blink.lit && per - t < 0.35 ? 1 : 0;
+      for (let i = 0; i < blink.glow.length; i++) blink.glow[i] = Math.max(0, blink.glow[i] - dt * 3);
+    }
+    if (sweep) {
+      sweep.x = sweep.cx + SWEEP_A * Math.sin(envT * sweep.w); sweep.vx = SWEEP_A * sweep.w * Math.cos(envT * sweep.w);
+      for (let i = 0; i < sweep.glow.length; i++) sweep.glow[i] = Math.max(0, sweep.glow[i] - dt * 3);
+    }
+    if (spinner) { spinner.a += spinner.w * dt; for (let i = 0; i < SPIN_N; i++) spinner.glow[i] = Math.max(0, spinner.glow[i] - dt * 3); }
+    for (const h of fx) if (h.update) h.update(dt);
+
+    if (mode === 'title' || mode === 'menu') {
+      demoClock += dt;
+      if (demoClock > 0.45) { demoClock = 0; if (balls.length < 30) spawn({ demo: true, gold: Math.random() < 0.1 }); }
+    }
+
+    const splits = [];
+    for (const b of balls) {
+      if (b.done) { b.t += dt; continue; }
+      b.vy += G * dt;
+      if (windNow && b.y > WIND_Y0 && b.y < WIND_Y1 && Math.abs(b.x - WIND_CX) < WIND_X) {
+        const dir = b.x === WIND_CX ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(b.x - WIND_CX);
+        b.vx += dir * windNow * (b.kind === 'heavy' ? 0.3 : 1) * dt;
+        if (windNow > 1) noteHit(b, 'wind');
+      }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      // flung by the blink wall: sail over the pins until it reaches the side wall area
+      if (b.fly) {
+        if (Math.abs(b.x) >= WALL - 1.6 || b.y > (b.flyY ?? ky(3))) { b.fly = 0; b.vx *= 0.35; }
+        else continue;
+      }
+      let hit = false;
+
+      if (b.kind !== 'heavy') {
+        for (let i = 0; i < pins.length; i++) {
+          const p = pins[i];
+          if (hitPin(b, p.x, p.y, R, 0, 0)) { p.glow = 1; ping(b, i, p.y); hit = true; }
+        }
+      }
+      for (let ri = 0; ri < rings.length; ri++) {
+        const q = rings[ri];
+        if (Math.abs(b.y - q.cy) > q.R + 0.5 || Math.abs(b.x - q.cx) > q.R + 0.5) continue;
+        for (let i = 0; i < q.n - q.gap; i++) {
+          const a = q.a + i * 2 * Math.PI / q.n;
+          const px = q.cx + q.R * Math.cos(a), py = q.cy + q.R * Math.sin(a);
+          if (hitPin(b, px, py, R, -q.w * (py - q.cy), q.w * (px - q.cx))) { q.glow[i] = 1; ping(b, 1000 + ri * 100 + i, py); hit = true; noteHit(b, q.key); }
+        }
+      }
+      if (blink && blink.lit && b.y < BLINK_Y + 0.5 && b.y > BLINK_Y - 0.5) {
+        blink.xs.forEach((px, i) => {
+          if (b.fly || !hitPin(b, px, BLINK_Y, R, 0, 0)) return;
+          blink.glow[i] = 1; hit = true; noteHit(b, 'blinker');
+          const side = Math.random() < 0.5 ? -1 : 1;
+          b.fly = side; b.flyY = ky(3); b.vx = side * 9; b.vy = -2.5;
+          for (let k = 0; k < 8; k++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 0.4, c: theme.ring }); }
+          if (!b.demo) tone(700, 0.12, 0.08, 'square');
+        });
+      }
+      if (sweep && Math.abs(b.y - SWEEP_Y) < 0.5) {
+        // Touching the sweeper launches the ball far out toward the edge on its side of the bar (or the way the bar is
+        // moving if it lands dead center). It flies over the pins until it reaches the edge, so nothing can rest on the bar.
+        SWEEP_XS.forEach((dx, i) => {
+          if (b.fly || !hitPin(b, sweep.x + dx, SWEEP_Y, R, sweep.vx, 0)) return;
+          sweep.glow[i] = 1; hit = true; noteHit(b, 'sweeper');
+          const off = b.x - sweep.x;
+          const side = Math.abs(off) > 0.15 ? Math.sign(off) : (Math.sign(sweep.vx) || (Math.random() < 0.5 ? -1 : 1));
+          b.fly = side; b.flyY = SWEEP_Y + 2.5; b.x = sweep.x + dx; b.y = SWEEP_Y - R - 0.02;
+          b.vx = side * 10; b.vy = -3;
+          for (let k = 0; k < 8; k++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 0.4, c: theme.ring }); }
+          if (!b.demo) tone(560, 0.12, 0.08, 'square');
+        });
+      }
+      if (spinner && Math.abs(b.y - spinner.cy) < SPIN_L + 0.5 && Math.abs(b.x - spinner.cx) < SPIN_L + 0.5) {
+        const ca = Math.cos(spinner.a), sa = Math.sin(spinner.a);
+        for (let i = 0; i < SPIN_N; i++) {
+          const t = -SPIN_L + i * (2 * SPIN_L / (SPIN_N - 1));
+          const px = spinner.cx + t * ca, py = spinner.cy + t * sa;
+          if (hitPin(b, px, py, R, -spinner.w * (py - spinner.cy), spinner.w * (px - spinner.cx))) { spinner.glow[i] = 1; ping(b, 2000 + i, py); hit = true; noteHit(b, 'spinner'); }
+        }
+      }
+      for (const h of fx) if (h.collide && h.collide(b, R)) { hit = true; noteHit(b, h.key); }
+      if (b.done) continue;
+      for (const q of bumpers) {
+        const dx = b.x - q.x, dy = b.y - q.y, RR = q.r + BALL_R, d = Math.hypot(dx, dy);
+        if (d < RR && d > 0) {
+          const nx = dx / d, ny = dy / d;
+          b.x = q.x + nx * RR; b.y = q.y + ny * RR;
+          // Blast the ball far out to the side it hit on. It sails over the pins until it reaches the outer bins'
+          // lanes, so the kick can't be soaked up by the next row of pins and bounce back to the middle.
+          const side = Math.abs(nx) > 0.05 ? Math.sign(nx) : (Math.random() < 0.5 ? -1 : 1);
+          b.vx = side * BUMP_KICK * 0.8; b.vy = -BUMP_KICK * 0.3;
+          b.boost = 0.8;   // allowed above the normal speed cap for a moment
+          b.fly = side; b.flyY = q.y + 1.2;
+          for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 0.4, c: theme.bump }); }
+          q.flash = 1; hit = true; noteHit(b, 'bumpers');
+          if (b.last !== 'bump' && !b.demo) { b.last = 'bump'; tone(320, 0.12, 0.1, 'square'); }
+        }
+      }
+      const RB = BAR_W / 2 + BALL_R;
+      for (const bar of bars) {
+        if (b.y < bar.y0 - RB || Math.abs(b.x - bar.x) > RB) continue;
+        const cy = Math.max(bar.y0, Math.min(bar.y1, b.y));
+        const dx = b.x - bar.x, dy = b.y - cy, d = Math.hypot(dx, dy);
+        if (d < RB && d > 0) {
+          const nx = dx / d, ny = dy / d;
+          b.x = bar.x + nx * RB; b.y = cy + ny * RB;
+          if (cfg.bars && (bar === bars[GATE[0]] || bar === bars[GATE[1]])) noteHit(b, 'bars');
+          const vn = (b.vx - bar.vx) * nx + b.vy * ny;
+          if (vn < 0) { b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; }
+          if (cy === bar.y0 && Math.abs(nx) < 0.1) b.vx += (Math.random() < 0.5 ? -1 : 1) * NUDGE;
+        }
+      }
+      if (hit && b.kind === 'split' && !b.splitDone && b.y > 0.3) { b.splitDone = true; splits.push(b); }
+
+      if (b.boost > 0) b.boost -= dt;
+      const sp = Math.hypot(b.vx, b.vy), max = b.boost > 0 ? BUMP_KICK : 11;
+      if (sp > max) { b.vx *= max / sp; b.vy *= max / sp; }
+      if (b.x < -edge) { b.x = -edge; b.vx = Math.abs(b.vx) * 0.5; }
+      if (b.x > edge) { b.x = edge; b.vx = -Math.abs(b.vx) * 0.5; }
+      checkFinisher(b);
+      if (b.y >= floorY - BALL_R) {
+        b.y = floorY - BALL_R;
+        let k = 0; for (const bar of bars) if (bar.x < b.x) k++;
+        land(b, k);
+      }
+    }
+    for (const s of splits) {
+      for (const dir of [-1, 1]) spawn({ x: s.x, y: s.y, vx: dir * 2.4, vy: s.vy * 0.4, kind: 'normal', gold: s.gold, demo: s.demo });
+      for (let i = 0; i < 8; i++) { const a = Math.random() * Math.PI * 2; sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 0.5, c: '#c9a6ff' }); }
+      tone(600, 0.15, 0.1, 'square');
+    }
+
+    for (let i = balls.length - 1; i >= 0; i--) if (balls[i].done && balls[i].t > 0.35) balls.splice(i, 1);
+    for (const p of pins) p.glow = Math.max(0, p.glow - dt * 3);
+    for (const q of rings) { q.a += q.w * dt; for (let i = 0; i < q.n; i++) q.glow[i] = Math.max(0, q.glow[i] - dt * 3); }
+    for (const q of bumpers) q.flash = Math.max(0, q.flash - dt * 4);
+    for (let k = 0; k < SLOTS; k++) pulses[k] = Math.max(0, pulses[k] - dt * 2.5);
+    for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt * 0.9; f.y -= dt * 1.4; if (f.life <= 0) floats.splice(i, 1); }
+    for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.vy += G * 0.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) sparks.splice(i, 1); }
+    for (const w of windDust) {
+      const sg = w.x >= 0 ? 1 : -1;
+      w.x += sg * (windNow * 0.8 + 0.15) * dt;
+      if (Math.abs(w.x) > WIND_X) w.x = (Math.random() - 0.5) * 0.4;
+    }
+    shake = Math.max(0, shake - dt * 3);
+
+    if (mode === 'play' && st.ballsLeft === 0 && balls.every(b => b.done || b.bonus)) {
+      mode = 'result';
+      stopHold();
+      hud();
+      setTimeout(showResult, 600);
+    }
+  }
+
+  // ================= Drawing =================
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  const BALL_FILL = {
+    normal: ['#ffffff', '#ffd4c4', '#ff5f6d'],
+    gold: ['#ffffff', '#ffe9a3', '#e8a317'],
+    heavy: ['#e6ecf5', '#8c97ab', '#3c4456'],
+    split: ['#ffffff', '#e2cfff', '#9b6bff'],
+  };
+  const fillKey = b => b.gold && b.kind === 'normal' ? 'gold' : b.kind;
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 8, (Math.random() - 0.5) * shake * 8);
+    const X = x => OX + x * S, Y = y => OY + y * S;
+    if (slow.z > 1.01) {
+      // keep the focus inside the board so the zoom never shows empty space
+      const z = slow.z, fx = X(slow.fx), fy = Y(Math.min(slow.fy, floorY - 0.6));
+      const cx = Math.max(W / (2 * z), Math.min(W - W / (2 * z), fx));
+      const cy = Math.max(H / (2 * z), Math.min(H - H / (2 * z), Y(floorY + 0.4) - H / (2 * z), fy));
+      ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy);
+    }
+
+    // walls
+    ctx.strokeStyle = theme.wall; ctx.lineWidth = Math.max(2, 0.06 * S); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(X(-WALL), Y(-1.2)); ctx.lineTo(X(-WALL), Y(floorY));
+    ctx.moveTo(X(WALL), Y(-1.2)); ctx.lineTo(X(WALL), Y(floorY));
+    ctx.stroke();
+
+    // wind band
+    if (cfg.wind) {
+      const a = windNow / cfg.wind;
+      ctx.fillStyle = `rgba(160,200,255,${0.04 + 0.08 * a})`;
+      rr(X(WIND_CX - WIND_X), Y(WIND_Y0), WIND_X * 2 * S, (WIND_Y1 - WIND_Y0) * S, 0.3 * S); ctx.fill();
+      ctx.strokeStyle = `rgba(200,225,255,${0.12 + 0.45 * a})`; ctx.lineWidth = Math.max(1, 0.035 * S);
+      ctx.beginPath();
+      const len = 0.15 + 0.4 * a;
+      for (const w of windDust) { const sg = w.x >= 0 ? 1 : -1; ctx.moveTo(X(WIND_CX + w.x), Y(w.y)); ctx.lineTo(X(WIND_CX + w.x - sg * len), Y(w.y)); }
+      ctx.stroke();
+      ctx.fillStyle = `rgba(200,225,255,${0.35 + 0.4 * a})`;
+      ctx.font = `700 ${Math.min(S * 0.28, 11)}px "Chakra Petch", sans-serif`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('GUST', X(WIND_CX - WIND_X + 0.2), Y((WIND_Y0 + WIND_Y1) / 2));
+    }
+
+    // rail + dropper
+    ctx.strokeStyle = 'rgba(141,144,176,.35)'; ctx.lineWidth = Math.max(1, 0.04 * S);
+    ctx.beginPath(); ctx.moveTo(X(-SWEEP), Y(-1.6)); ctx.lineTo(X(SWEEP), Y(-1.6)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,201,74,.16)'; ctx.setLineDash([0.12 * S, 0.18 * S]);
+    ctx.beginPath(); ctx.moveTo(X(dropX), Y(-1.1)); ctx.lineTo(X(dropX), Y(-0.3)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = theme.pin;
+    rr(X(dropX) - 0.42 * S, Y(-1.78), 0.84 * S, 0.3 * S, 0.12 * S); ctx.fill();
+    if (mode !== 'play' || st.ballsLeft > 0) {
+      const k = mode !== 'play' ? 'normal' : st.armed || (nextIsGold() ? 'gold' : 'normal');
+      ctx.globalAlpha = k === 'normal' ? 0.35 : 0.85;
+      ctx.fillStyle = BALL_FILL[k][2];
+      ctx.beginPath(); ctx.arc(X(dropX), Y(-1.15), BALL_R * S, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // bins
+    const plateH = 0.5;
+    for (let k = 0; k < SLOTS; k++) {
+      const l = (k === 0 ? -WALL : bars[k - 1].x) + BAR_W / 2, r = (k === SLOTS - 1 ? WALL : bars[k].x) - BAR_W / 2;
+      const x = X(l), w = Math.max(0, (r - l) * S), col = slotCols[k];
+      ctx.fillStyle = col.css;
+      ctx.globalAlpha = 0.14 + pulses[k] * 0.5;
+      ctx.fillRect(x, Y(slotTop), w, (slotH - plateH) * S);
+      ctx.globalAlpha = 1;
+      if (pulses[k] > 0) { ctx.shadowColor = col.css; ctx.shadowBlur = 18 * pulses[k]; }
+      rr(x, Y(floorY - plateH), w, plateH * S, [0, 0, 0.12 * S, 0.12 * S]); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = col.dark ? '#f3ecdc' : '#1d1300';
+      const t = label(mults[k]);
+      const fs = Math.min(S * (t.length > 2 ? 0.3 : 0.36), 16, w * 0.42);
+      ctx.font = `700 ${fs}px "Chakra Petch", system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t, x + w / 2, Y(floorY - plateH / 2));
+    }
+    ctx.strokeStyle = theme.bar; ctx.lineWidth = BAR_W * S; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const bar of bars) { ctx.moveTo(X(bar.x), Y(bar.y0)); ctx.lineTo(X(bar.x), Y(bar.y1)); }
+    ctx.stroke();
+
+    // pins
+    const drawPin = (px, py, glow, base) => {
+      const x = X(px), y = Y(py), r = PIN_R * S;
+      if (glow > 0) { ctx.globalAlpha = 0.3 * glow; ctx.fillStyle = base; ctx.beginPath(); ctx.arc(x, y, r * (1.8 + glow), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = glow > 0.2 ? '#fff3d6' : base;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    };
+    for (const p of pins) {
+      drawPin(p.x, p.y, p.glow, theme.pin);
+    }
+
+    // rings
+    for (const q of rings) {
+      ctx.globalAlpha = 0.18; ctx.strokeStyle = theme.ring; ctx.lineWidth = Math.max(1, 0.05 * S);
+      ctx.beginPath(); ctx.arc(X(q.cx), Y(q.cy), q.R * S, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 0.28;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = q.a + Math.PI / 3 + i * 2 * Math.PI / 3;
+        ctx.moveTo(X(q.cx), Y(q.cy)); ctx.lineTo(X(q.cx + q.R * 0.55 * Math.cos(a)), Y(q.cy + q.R * 0.55 * Math.sin(a)));
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 0.6; ctx.fillStyle = theme.ring;
+      ctx.beginPath(); ctx.arc(X(q.cx), Y(q.cy), 0.14 * S, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < q.n - q.gap; i++) {
+        const a = q.a + i * 2 * Math.PI / q.n;
+        drawPin(q.cx + q.R * Math.cos(a), q.cy + q.R * Math.sin(a), q.glow[i], theme.ring);
+      }
+    }
+
+    // blink wall
+    if (blink) {
+      if (blink.lit || blink.warn) {
+        ctx.globalAlpha = blink.lit ? 0.3 : 0.15; ctx.strokeStyle = theme.ring; ctx.lineWidth = Math.max(2, 0.1 * S); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(X(blink.xs[0]), Y(BLINK_Y)); ctx.lineTo(X(blink.xs[blink.xs.length - 1]), Y(BLINK_Y)); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      blink.xs.forEach((px, i) => {
+        if (blink.lit) drawPin(px, BLINK_Y, blink.glow[i], theme.ring);
+        else { ctx.strokeStyle = theme.ring; ctx.globalAlpha = blink.warn ? 0.8 : 0.3; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(px), Y(BLINK_Y), PIN_R * S, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      });
+    }
+    // sweeper
+    if (sweep) {
+      ctx.globalAlpha = 0.18; ctx.strokeStyle = theme.ring; ctx.lineWidth = Math.max(1, 0.04 * S);
+      ctx.beginPath(); ctx.moveTo(X(-SWEEP_A - 0.8), Y(SWEEP_Y)); ctx.lineTo(X(SWEEP_A + 0.8), Y(SWEEP_Y)); ctx.stroke();
+      ctx.globalAlpha = 0.35; ctx.lineWidth = Math.max(2, 0.12 * S); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X(sweep.x + SWEEP_XS[0]), Y(SWEEP_Y)); ctx.lineTo(X(sweep.x + SWEEP_XS[SWEEP_XS.length - 1]), Y(SWEEP_Y)); ctx.stroke();
+      ctx.globalAlpha = 1;
+      SWEEP_XS.forEach((dx, i) => drawPin(sweep.x + dx, SWEEP_Y, sweep.glow[i], theme.ring));
+    }
+    // spinner paddle
+    if (spinner) {
+      const ca = Math.cos(spinner.a), sa = Math.sin(spinner.a);
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = theme.ring; ctx.lineWidth = Math.max(2, 0.12 * S); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X(spinner.cx - SPIN_L * ca), Y(spinner.cy - SPIN_L * sa)); ctx.lineTo(X(spinner.cx + SPIN_L * ca), Y(spinner.cy + SPIN_L * sa)); ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < SPIN_N; i++) {
+        const t = -SPIN_L + i * (2 * SPIN_L / (SPIN_N - 1));
+        drawPin(spinner.cx + t * ca, spinner.cy + t * sa, spinner.glow[i], theme.ring);
+      }
+    }
+
+    // bumpers
+    for (const q of bumpers) {
+      const x = X(q.x), y = Y(q.y), r = q.r * S * (1 + q.flash * 0.15);
+      if (q.flash > 0) { ctx.fillStyle = `rgba(255,240,200,${0.35 * q.flash})`; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, 7); ctx.fill(); }
+      ctx.fillStyle = theme.bump; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(14,16,32,.55)'; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, 7); ctx.fill();
+      ctx.fillStyle = q.flash > 0.3 ? '#fff3d6' : theme.bump; ctx.beginPath(); ctx.arc(x, y, r * 0.3, 0, 7); ctx.fill();
+    }
+
+    for (const h of fx) if (h.draw && !h.overlay) h.draw(X, Y, drawPin);
+
+    // balls with trails
+    for (const b of balls) {
+      if (!b.done) { b.trail.push(b.x, b.y); if (b.trail.length > 14) b.trail.splice(0, 2); }
+      const f = BALL_FILL[fillKey(b)];
+      const rad = (b.kind === 'heavy' ? BALL_R * 1.12 : BALL_R) * S;
+      const fade = b.done ? Math.max(0, 1 - b.t / 0.35) : 1;
+      ctx.fillStyle = f[2];
+      for (let i = 0; i < b.trail.length; i += 2) {
+        const tt = (i + 2) / b.trail.length;
+        ctx.globalAlpha = 0.18 * tt * fade;
+        ctx.beginPath(); ctx.arc(X(b.trail[i]), Y(b.trail[i + 1]), rad * (0.4 + 0.5 * tt), 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = fade;
+      const x = X(b.x), y = Y(b.y);
+      const g = ctx.createRadialGradient(x - rad * 0.35, y - rad * 0.4, rad * 0.1, x, y, rad);
+      g.addColorStop(0, f[0]); g.addColorStop(0.45, f[1]); g.addColorStop(1, f[2]);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+      if (b.gold && b.kind !== 'normal') { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(1.5, 0.05 * S); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+
+    for (const h of fx) if (h.overlay) h.draw(X, Y, drawPin);
+
+    // sparks
+    for (const p of sparks) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), Math.max(1.2, 0.06 * S), 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // score pops
+    for (const fl of floats) {
+      ctx.globalAlpha = Math.min(1, fl.life * 1.6);
+      ctx.fillStyle = fl.big ? '#ffc94a' : '#c5c8e0';
+      ctx.font = `${fl.big ? 400 : 700} ${Math.min(S * (fl.big ? 0.55 : 0.4), 22)}px ${fl.big ? '"Bungee", Impact' : '"Chakra Petch"'}, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(fl.text, X(fl.x), Y(fl.y));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSlowOverlay() {
+    const a = Math.min(1, (slow.z - 1) / 1.3);
+    if (a <= 0.01) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.55 * a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const bar = 22 * a;
+    ctx.fillStyle = `rgba(0,0,0,${0.85 * a})`; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+    if (slow.active) {
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffc94a';
+      ctx.font = `400 ${Math.min(18, W * 0.05)}px "Bungee", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('FOR THE WIN', W / 2, bar / 2 + 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+  let prev = performance.now(), timeScale = 1;
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.033, (now - prev) / 1000)); prev = now;   // never step backwards (first frame can be stamped before prev)
+    // camera eases toward the finishing ball while slow-mo is on, then back out
+    const zoomTo = slow.active || slow.hold > 0 ? 2.3 : 1;
+    slow.z += (zoomTo - slow.z) * Math.min(1, dt * (zoomTo > 1 ? 5 : 3));
+    if (slow.hold > 0) slow.hold -= dt;
+    if (slow.ball) { slow.fx += (slow.ball.x - slow.fx) * Math.min(1, dt * 8); slow.fy += (slow.ball.y - slow.fy) * Math.min(1, dt * 8); }
+    const sf = slow.active ? SLOW_F : 1;
+    const n = 5 * timeScale;
+    for (let i = 0; i < n; i++) step(dt * sf / 5);
+    draw();
+    drawSlowOverlay();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ================= Screens =================
+  const starHTML = n => `<span>${'★'.repeat(n)}</span><span class="off">${'★'.repeat(3 - n)}</span>`;
+  const starsFor = score => STAR_SCORES.filter(n => score >= n).length;
+  function show(html) { card.innerHTML = html; overlay.hidden = false; overlay.scrollTop = 0; }
+  function clearBoard() { balls.length = 0; floats.length = 0; sparks.length = 0; pulses.fill(0); while (hist.children.length > 1) hist.lastChild.remove(); }
+
+  function showTitle() {
+    mode = 'title'; stopHold();
+    run = { kind: 'campaign', perks: freshPerks(), headStart: 0, total: 0 };
+    setTheme(0); buildBoard(stageCfg(5)); setCenter(HALF); clearBoard();
+    st = { stage: 1, score: 0, ballsLeft: BASE_BALLS, dropped: 0, heavy: BASE_HEAVY, split: BASE_SPLIT, armed: null, combo: 0, targetHit: false, hl: freshHL() };
+    hud();
+    // Every run starts fresh at stage 1: no jumping to your highest stage and no stage select.
+    const playedToday = best.daily && best.daily.date === today();
+    show(`
+      <h1 class="logo">Peak<span>Drop</span></h1>
+      <p class="tag">100 balls a stage. Time your drops for the 25× center and beat the target.</p>
+      <div class="btns">
+        <button class="btn" id="bNew" type="button">Play</button>
+        <button class="btn alt" id="bDaily" type="button" ${playedToday ? 'disabled' : ''}>${playedToday ? `Daily done · ${fmt(best.daily.score)}` : 'Daily challenge'}</button>
+        <button class="btn alt" id="bTest" type="button">Test mode</button>
+      </div>
+      <p class="note">Best stage ${best.stage} · Best total ${fmt(best.total)}${best.daily && best.daily.best ? ` · Best daily ${fmt(best.daily.best)}` : ''}</p>
+      <button class="ghost" id="bReset" type="button">Reset progress</button>`);
+    $('bReset').onclick = () => {
+      show(`
+        <p class="kicker">Testing</p>
+        <p class="big bad">Reset progress?</p>
+        <p class="tag">Clears best stage, stars, best scores, seen hazards and today's daily attempt.</p>
+        <div class="btns">
+          <button class="btn" id="bYes" type="button">Reset everything</button>
+          <button class="btn alt" id="bNo" type="button">Cancel</button>
+        </div>`);
+      $('bYes').onclick = () => { best = { stage: 1, unlocked: 1, total: 0, stars: {}, scores: {}, daily: null, seen: [] }; save(); showTitle(); flash('Progress reset'); };
+      $('bNo').onclick = showTitle;
+    };
+    $('bNew').onclick = () => startRun('campaign', 1);
+    if (!playedToday) $('bDaily').onclick = startDaily;
+    $('bTest').onclick = showTestSetup;
+  }
+
+  function showStages() {
+    mode = 'menu';
+    let cells = '';
+    for (let s = 1; s <= best.unlocked; s++) cells += `<button type="button" data-s="${s}">${s}<span>${starHTML(best.stars[s] || 0)}</span></button>`;
+    const total = Object.values(best.stars).reduce((a, b) => a + b, 0);
+    show(`
+      <p class="kicker">Stages</p>
+      <p class="big good">${total} ★</p>
+      <p class="tag">Replay any stage you've reached. Hit the target with 15+ balls left for two stars, 30+ for three.</p>
+      <div class="btns"><button class="btn" id="bHigh2" type="button">Push higher · Stage ${best.unlocked}</button></div>
+      <div class="grid">${cells}</div>
+      <div class="btns"><button class="btn alt" id="bBack" type="button">Back</button></div>`);
+    $('bHigh2').onclick = () => startRun('campaign', best.unlocked);
+    card.querySelectorAll('[data-s]').forEach(b => b.onclick = () => startRun('single', +b.dataset.s));
+    $('bBack').onclick = showTitle;
+  }
+
+  const freshStats = s => ({ start: s, reached: s, cleared: 0, points: 0, balls: 0, jackpots: 0, bestCombo: 0, golds: 0, zapped: 0, retries: 0, hits: {} });
+  function startRun(kind, s) { run = { kind, perks: freshPerks(), headStart: 0, total: 0, scores: {}, starsBy: {}, stats: freshStats(s) }; showIntro(s); }
+
+  function startDaily() {
+    run = { kind: 'daily', perks: freshPerks(), headStart: 0, total: 0 };
+    const date = today();
+    const prevBest = best.daily && best.daily.best || 0;
+    best.daily = { date, score: 0, best: prevBest };  // one attempt: counts as used once started
+    save();
+    const c = dailyCfg(date);
+    resetStage(0, c, c.theme);
+    hud();
+    show(`
+      <p class="kicker">Daily challenge · ${date}</p>
+      <p class="big good">Score attack</p>
+      <p class="tag">One attempt, ${BASE_BALLS} balls, no target. Today's board:</p>
+      <ul class="news">${c.list.map(n => `<li><b>${n}</b></li>`).join('')}</ul>
+      <div class="btns"><button class="btn" id="bGo" type="button">Start</button></div>`);
+    $('bGo').onclick = begin;
+  }
+
+  function resetStage(s, c, themeIdx) {
+    stopHold();
+    resetSlow();
+    st = { stage: s, score: 0, ballsLeft: BASE_BALLS + run.perks.extraBalls, dropped: 0,
+           heavy: BASE_HEAVY + run.perks.heavyPlus, split: BASE_SPLIT + run.perks.splitPlus, armed: null, combo: 0, targetHit: false, hl: freshHL() };
+    phase = 0; envT = 0;
+    setTheme(themeIdx); buildBoard(c); setCenter(HALF); clearBoard();
+    mode = 'intro';
+    hud();
+  }
+
+  function showIntro(s) {
+    resetStage(s, stageCfg(s), worldOf(s));
+    const c = stageCfg(s), items = [];
+    if (!best.seen) best.seen = [];
+    if (s === 1) items.push(['Tap or hold to drop', 'The dropper never stops. Aim for the 25× bin.']);
+    if (s > 1 && (s - 1) % 5 === 0) items.push(['New world', theme.name]);
+    // Hazards are listed by name only (no descriptions)
+    if (c.list.length) items.push([`${c.list.length} hazard${c.list.length === 1 ? '' : 's'}`, c.list.map(k => HAZARDS[k].name).join(' · ')]);
+    for (const k of c.list) if (!best.seen.includes(k)) best.seen.push(k);
+    if (s === 4) items.push(['Surging dropper', 'From here on the dropper speeds up and slows down.']);
+    save();
+    if (best.scores[s]) items.push(['Best', `${fmt(best.scores[s])} · ${best.stars[s] ? starHTML(best.stars[s]) : 'no stars yet'}`]);
+    show(`
+      <p class="kicker">Stage ${s} · ${theme.name}</p>
+      <p class="big good">Score ${fmt(stageTarget(s))}</p>
+      <p class="tag">with ${st.ballsLeft} balls.</p>
+      <ul class="news">${items.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join('')}</ul>
+      <div class="btns"><button class="btn" id="bGo" type="button">Start</button></div>
+      ${run.total ? `<p class="note">Total score so far ${fmt(run.total)}</p>` : ''}`);
+    $('bGo').onclick = begin;
+  }
+
+  function begin() { overlay.hidden = true; mode = 'play'; hud(); }
+
+  // ---------- Test mode: pick a hazard (or none) for each lane zone, plus a stage number, then play it.
+  // Test runs never change saved progress (best scores, stars, totals).
+  const ZONES = [['top', 'Top'], ['upper', 'Upper'], ['mid1', 'Upper middle'], ['mid', 'Middle'], ['low', 'Lower'], ['gust', 'Gust'], ['spin', 'Spinner'], ['bins', 'Bins'], ['fog', 'Fog']];
+  let testSetup = { stage: 6, pick: {} };
+  try { const t = JSON.parse(localStorage.getItem('peakdrop-test') || 'null'); if (t) testSetup = Object.assign(testSetup, t); } catch (e) {}
+  for (const z in testSetup.pick) if (testSetup.pick[z] && !HAZARDS[testSetup.pick[z]]) testSetup.pick[z] = '';
+  const saveTest = () => { try { localStorage.setItem('peakdrop-test', JSON.stringify(testSetup)); } catch (e) {} };
+  function showTestSetup() {
+    mode = 'menu'; stopHold();
+    const rows = ZONES.map(([z, label]) => {
+      const opts = Object.keys(HAZARDS).filter(k => HAZARDS[k].slot === z);
+      const cur = testSetup.pick[z] || '';
+      return `<label class="trow" for="tz-${z}"><span>${label}</span>
+        <select id="tz-${z}" data-z="${z}"><option value="">None</option>${opts.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${HAZARDS[k].name}</option>`).join('')}</select></label>`;
+    }).join('');
+    show(`
+      <p class="kicker">Test mode</p>
+      <p class="big good">Pick hazards</p>
+      <p class="tag">One hazard per zone, top of the board to the bottom. The stage number sets hazard speed and the target. Test runs don't change your saved progress.</p>
+      <div class="tgrid">${rows}
+        <label class="trow" for="tz-stage"><span>Stage</span><input id="tz-stage" type="number" min="1" max="40" value="${testSetup.stage}"></label>
+      </div>
+      <div class="btns">
+        <button class="btn" id="tGo" type="button">Start test</button>
+        <div class="tmini"><button class="btn alt" id="tNone" type="button">Clear all</button><button class="btn alt" id="tRand" type="button">Random</button></div>
+        <button class="btn alt" id="tBack" type="button">Title screen</button>
+      </div>`);
+    const read = () => {
+      card.querySelectorAll('select[data-z]').forEach(el => { testSetup.pick[el.dataset.z] = el.value; });
+      testSetup.stage = Math.max(1, Math.min(40, parseInt($('tz-stage').value, 10) || 1));
+      saveTest();
+    };
+    card.querySelectorAll('select[data-z]').forEach(el => el.onchange = read);
+    $('tz-stage').onchange = read;
+    $('tNone').onclick = () => { testSetup.pick = {}; saveTest(); showTestSetup(); };
+    $('tRand').onclick = () => {
+      for (const [z] of ZONES) { const opts = Object.keys(HAZARDS).filter(k => HAZARDS[k].slot === z); testSetup.pick[z] = Math.random() < 0.6 ? opts[Math.floor(Math.random() * opts.length)] : ''; }
+      saveTest(); showTestSetup();
+    };
+    $('tBack').onclick = showTitle;
+    $('tGo').onclick = () => { read(); startTest(); };
+  }
+  function startTest() {
+    const s = testSetup.stage, list = ZONES.map(([z]) => testSetup.pick[z]).filter(Boolean);
+    run = { kind: 'test', perks: freshPerks(), total: 0, scores: {}, starsBy: {}, plan: { [s]: list } };
+    resetStage(s, stageCfg(s), worldOf(s));
+    begin();
+    flash(list.length ? `Test · ${list.length} hazard${list.length === 1 ? '' : 's'}` : 'Test · no hazards');
+  }
+  function showTestResult() {
+    const s = st.stage, target = stageTarget(s), list = (run.plan && run.plan[s]) || [];
+    tone(660, 0.4, 0.1, 'square');
+    show(`
+      <p class="kicker">Test · stage ${s}</p>
+      <p class="big ${st.score >= target ? 'good' : 'bad'}">${fmt(st.score)}</p>
+      <div class="nums">
+        <div><small>Target</small><b>${fmt(target)}</b></div>
+        <div><small>Stars</small><b>${'★'.repeat(starsFor(st.score, target)) || '–'}</b></div>
+      </div>
+      <p class="tag">${list.length ? list.map(k => HAZARDS[k].name).join(' · ') : 'No hazards'}</p>
+      ${highlightsHTML()}
+      <div class="btns">
+        <button class="btn" id="tAgain" type="button">Run again</button>
+        <button class="btn alt" id="tEdit" type="button">Change hazards</button>
+        <button class="btn alt" id="tTitle" type="button">Title screen</button>
+      </div>`);
+    $('tAgain').onclick = startTest;
+    $('tEdit').onclick = showTestSetup;
+    $('tTitle').onclick = showTitle;
+  }
+
+  function showResult() {
+    mode = 'result'; stopHold();
+    if (run.kind === 'test') return showTestResult();
+    if (run.kind === 'daily') {
+      const prev = best.daily.best || 0;
+      best.daily.score = st.score; best.daily.best = Math.max(prev, st.score);
+      save();
+      tone(660, 0.6, 0.12, 'square');
+      show(`
+        <p class="kicker">Daily challenge</p>
+        <p class="big good">${fmt(st.score)}</p>
+        <p class="tag">${st.score > prev && prev ? 'New daily best!' : 'A new board unlocks tomorrow.'}</p>
+        ${highlightsHTML()}
+        <div class="btns"><button class="btn" id="bTitle" type="button">Title screen</button></div>`);
+      $('bTitle').onclick = showTitle;
+      return;
+    }
+    const s = st.stage, target = stageTarget(s), pass = st.score >= target, stars = starsFor(st.score, target);
+    const prevBestScore = best.scores[s] || 0, prevBestStars = best.stars[s] || 0;
+    const newBestScore = st.score > prevBestScore && prevBestScore > 0, newBestStars = pass && stars > prevBestStars && prevBestStars > 0;
+    best.scores[s] = Math.max(prevBestScore, st.score);
+    save();
+    if (pass) {
+      best.unlocked = Math.max(best.unlocked, s + 1);
+      best.stage = Math.max(best.stage, s + 1);
+      best.stars[s] = Math.max(best.stars[s] || 0, stars);
+      if (run.stats) { run.stats.cleared++; run.stats.reached = s + 1; }
+      save();
+    }
+    if (!run.scores) run.scores = {};
+    run.scores[s] = st.score;
+    if (!run.starsBy) run.starsBy = {};
+    run.starsBy[s] = pass ? stars : 0;
+    run.total = runTotal();
+    if (run.kind === 'campaign') { best.total = Math.max(best.total || 0, run.total); save(); }
+    tone(pass ? 660 : 180, 0.6, 0.12, pass ? 'square' : 'sawtooth');
+    let btns = '';
+    const hi = '';
+    // Perks come every 5 stages (after clearing 5, 10, 15, ...)
+    const perkNow = PERK_EVERY > 0 && s % PERK_EVERY === 0;
+    if (pass && run.kind === 'campaign') btns = `<button class="btn" id="bNext" type="button">${perkNow ? 'Choose a perk' : `Stage ${s + 1}`}</button><button class="btn alt" id="bTitle" type="button">Title screen</button>`;
+    else if (pass) btns = `<button class="btn" id="bRetry" type="button">Replay stage ${s}</button>${hi}<button class="btn alt" id="bStages" type="button">Stages</button><button class="btn alt" id="bTitle" type="button">Title screen</button>`;
+    else if (run.kind === 'campaign') btns = `<button class="btn" id="bRetry" type="button">Retry stage ${s}</button><button class="btn alt" id="bEnd" type="button">End run</button>`;
+    else btns = `<button class="btn" id="bRetry" type="button">Retry stage ${s}</button>${hi}${run.kind === 'single' ? '<button class="btn alt" id="bStages" type="button">Stages</button>' : ''}<button class="btn alt" id="bTitle" type="button">Title screen</button>`;
+    show(`
+      <p class="kicker">Stage ${s}</p>
+      <p class="big ${pass ? 'good' : 'bad'}">${pass ? 'Cleared' : 'Missed'}</p>
+      ${pass ? `<div class="stars">${starHTML(stars)}</div>` : ''}
+      <div class="nums">
+        <div><small>Score</small><b>${fmt(st.score)}</b></div>
+        <div><small>Target</small><b>${fmt(target)}</b></div>
+      </div>
+      ${bestLine(s, newBestScore || newBestStars)}
+      ${highlightsHTML()}
+      ${run.kind === 'campaign' ? `<p class="kicker">Total score</p><p class="big good">${fmt(run.total)}</p>` : ''}
+      <p class="tag">${pass
+        ? (run.kind === 'campaign' ? (PERK_EVERY > 0 && !perkNow ? `Next perk after stage ${Math.ceil(s / PERK_EVERY) * PERK_EVERY}.` : `Score ${STAR_SCORES[1]} for 2 stars, ${STAR_SCORES[2]} for 3.`) : 'Stars saved.')
+        : `Short by ${fmt(target - st.score)}.${run.kind === 'campaign' ? ' Retrying replaces this stage\'s score in your total.' : ''}`}</p>
+      <div class="btns">${btns}</div>`);
+    const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+    on('bNext', perkNow ? showPerks : () => showIntro(s + 1));
+    on('bRetry', () => showIntro(s));
+    on('bStages', showStages);
+    on('bTitle', run.kind === 'campaign' ? showSummary : showTitle);
+    on('bEnd', showSummary);
+    if (!pass && run.stats) { const r = $('bRetry'); if (r) r.addEventListener('click', () => run.stats.retries++); }
+  }
+
+  function highlightsHTML() {
+    const H = st.hl; if (!H) return '';
+    const balls = H.bins.reduce((a, b) => a + b, 0) || 1;
+    const top = Object.entries(H.hits).sort((a, b) => b[1] - a[1])[0];
+    const cells = [
+      ['25× hits', `${H.jackpots}`, `${Math.round(H.jackpots / balls * 100)}% of balls`],
+      ['Best combo', H.bestCombo > 1 ? `${H.bestCombo} in a row` : H.bestCombo === 1 ? '1' : '–', ''],
+      ['Best ball', H.bestBall ? '+' + fmt(H.bestBall) : '–', ''],
+      ['Gold balls', `${H.golds}`, 'scored double'],
+    ];
+    if (top) cells.push(['Toughest hazard', HAZARDS[top[0]] ? HAZARDS[top[0]].name : top[0], `touched ${top[1]} ball${top[1] === 1 ? '' : 's'}`]);
+    if (H.zapped) cells.push(['Zapped', `${H.zapped}`, 'lost to the laser']);
+    cells.push(['Zero bins', `${H.zeros}`, '']);
+    return `<div class="hl"><p class="kicker">Round highlights</p><div class="hlgrid">${cells.map(([a, v, n]) => `<div><small>${a}</small><b>${v}</b>${n ? `<em>${n}</em>` : ''}</div>`).join('')}</div></div>`;
+  }
+  // "Best on this stage: highest score and most stars ever", shown on the stage intro and result screens
+  function bestLine(s, isNew) {
+    const sc = best.scores[s] || 0, stv = best.stars[s] || 0;
+    if (!sc) return '';
+    return `<div class="bestline"><span>Stage best</span><b>${fmt(sc)}</b><span class="bstars">${stv ? starHTML(stv) : 'No stars yet'}</span>${isNew ? '<em>New best!</em>' : ''}</div>`;
+  }
+  function showSummary() {
+    const S = run.stats;
+    if (!S || !S.balls) return showTitle();
+    mode = 'result'; stopHold();
+    const top = Object.entries(S.hits).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const perkNames = run.perks.owned.map(id => (PERKS.find(p => p.id === id) || {}).name).filter(Boolean);
+    const hitRate = S.balls ? Math.round(S.jackpots / S.balls * 100) : 0;
+    show(`
+      <p class="kicker">Run summary</p>
+      <p class="big good">${fmt(run.total || 0)}</p>
+      <p class="tag">Total score · reached stage ${S.reached}</p>
+      ${S.retries ? `<p class="note">${S.retries} retr${S.retries === 1 ? 'y' : 'ies'}</p>` : ''}
+      <div class="nums">
+        <div><small>Stages cleared</small><b>${S.cleared}</b></div>
+        <div><small>Balls dropped</small><b>${S.balls}</b></div>
+        <div><small>25× hits</small><b>${S.jackpots}</b></div>
+        <div><small>25× rate</small><b>${hitRate}%</b></div>
+        <div><small>Best combo</small><b>${S.bestCombo}</b></div>
+        <div><small>Gold balls</small><b>${S.golds}</b></div>
+      </div>
+      ${top.length ? `<ul class="news">${top.map(([k, n], i) => `<li><b>${i === 0 ? 'Toughest: ' : ''}${HAZARDS[k] ? HAZARDS[k].name : k}.</b> Touched ${n} ball${n === 1 ? '' : 's'}.</li>`).join('')}${S.zapped ? `<li><b>Zapped.</b> The laser destroyed ${S.zapped} ball${S.zapped === 1 ? '' : 's'}.</li>` : ''}</ul>` : ''}
+      ${perkNames.length ? `<p class="note">Perks: ${perkNames.join(' · ')}</p>` : ''}
+      <div class="btns">
+        <button class="btn" id="bAgain" type="button">New run</button>
+        <button class="btn alt" id="bTitle2" type="button">Title screen</button>
+      </div>`);
+    $('bAgain').onclick = () => startRun('campaign', 1);
+    $('bTitle2').onclick = showTitle;
+  }
+
+  function showPerks() {
+    const pool = PERKS.filter(p => !(p.once && run.perks.owned.includes(p.id)));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const picks = pool.slice(0, 3);
+    show(`
+      <p class="kicker">Stage ${st.stage} cleared</p>
+      <p class="big good">Pick a perk</p>
+      <p class="tag">It lasts for the rest of this run.</p>
+      <div class="btns">${picks.map((p, i) => `<button class="perk" type="button" data-i="${i}"><b>${p.name}</b><span>${p.desc}</span></button>`).join('')}</div>`);
+    card.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      const p = picks[+b.dataset.i];
+      p.apply(run.perks); run.perks.owned.push(p.id);
+      showIntro(st.stage + 1);
+    });
+  }
+
+  // ================= Input =================
+  let holdTimer = null;
+  function startHold(e) {
+    if (mode !== 'play') return;
+    if (e) { e.preventDefault(); if (e.pointerId != null && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); }
+    if (holdTimer) return;
+    drop();
+    holdTimer = setInterval(() => { if (!drop()) stopHold(); }, HOLD_MS);
+  }
+  function stopHold() { clearInterval(holdTimer); holdTimer = null; }
+  for (const el of [dropBtn, cv]) {
+    el.addEventListener('pointerdown', startHold);
+    el.addEventListener('pointerup', stopHold);
+    el.addEventListener('pointercancel', stopHold);
+    el.addEventListener('lostpointercapture', stopHold);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  window.addEventListener('keydown', e => {
+    if (mode !== 'play') return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) startHold(); }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') stopHold(); });
+  window.addEventListener('blur', stopHold);
+
+  // Balance-testing hook (used by automated playtests)
+  window.__peakdropTest = { layout: () => { const r = cv.getBoundingClientRect(); return { OX, OY, S, SY, K, lastY, slotTop, floorY, WALL, left: r.left, top: r.top, w: r.width, h: r.height }; }, hits: () => run.stats ? run.stats.hits : null, slow: () => ({ active: slow.active, z: slow.z }), force: (s, list, centered) => { run = { kind: 'single', perks: freshPerks(), total: 0, centered: !!centered }; run.plan = { [s]: list }; showIntro(s); begin(); }, state: () => ({ dropX, mode, ballsLeft: st.ballsLeft, score: st.score }), drop, cfg: s => stageCfg(s), start: s => { startRun('single', s); begin(); }, speed: k => { timeScale = k; } };
+
+  showTitle();
+})();
+</script>
+
+</body></html>

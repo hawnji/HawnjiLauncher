@@ -7,6 +7,7 @@ const { EventEmitter } = require('events');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { unzip } = require('./unzip');
+const { kind } = require('./catalog');
 
 const fsp = fs.promises;
 const LOCKED = new Set(['EBUSY', 'EPERM', 'EACCES', 'ENOTEMPTY']);
@@ -28,8 +29,10 @@ class Library extends EventEmitter {
     const played = this.store.data.played[item.id] || { seconds: 0, last: null };
     const job = this.jobs.get(item.id);
     const base = { played, running: this.running.has(item.id), job: job ? { ...job.view } : null };
-    if (item.category === 'browser') return base;
+    const k = kind(item);
+    if (k === 'web' || k === 'development') return base;
     const release = this.releases.cached(item);
+    if (k === 'android' || k === 'setup') return { ...base, release };
     const inst = this.installed(item.id);
     return { ...base, installed: inst, release, updateReady: !!(inst && release && release.tag !== inst.tag) };
   }
@@ -37,6 +40,7 @@ class Library extends EventEmitter {
   changed(id) { this.emit('change', id); }
 
   async install(item) {
+    if (kind(item) !== 'install') throw new Error(`${item.title} can't be installed on this computer.`);
     if (this.jobs.has(item.id)) return;
     if (this.running.has(item.id)) throw new Error(`Close ${item.title} before updating it.`);
     const abort = new AbortController();
@@ -200,7 +204,7 @@ class Library extends EventEmitter {
   // Remove what a crash or a closed laptop left behind, and put back a half-swapped game.
   async tidy(items) {
     for (const it of items) {
-      if (it.category === 'browser') continue;
+      if (kind(it) !== 'install') continue;
       const inst = this.installed(it.id);
       const home = inst ? path.dirname(inst.dir) : this.root;
       const final = path.join(home, it.id);

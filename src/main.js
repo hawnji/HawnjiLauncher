@@ -2,7 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, net, shell, session, Notification }
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { parseCatalog } = require('./catalog');
+const { parseCatalog, kind } = require('./catalog');
 const { Releases, versionLabel } = require('./releases');
 const { Library } = require('./library');
 const { openStore } = require('./store');
@@ -17,7 +17,7 @@ else start();
 
 function start() {
   let win, store, releases, library;
-  let catalog = { items: [], base: '' };
+  let catalog = { items: [], base: '', revision: 0 };
   let check = { busy: false, error: null, at: null };
 
   const find = (id) => {
@@ -27,15 +27,16 @@ function start() {
   };
 
   function loadBundled() {
-    const { items } = parseCatalog(JSON.parse(fs.readFileSync(path.join(BUNDLED, 'catalog.json'), 'utf8')));
-    catalog = { items, base: `${pathToFileURL(BUNDLED)}/` };
+    const { items, revision } = parseCatalog(JSON.parse(fs.readFileSync(path.join(BUNDLED, 'catalog.json'), 'utf8')));
+    catalog = { items, revision, base: `${pathToFileURL(BUNDLED)}/` };
   }
 
   async function loadRemote() {
     const res = await net.fetch(`${REMOTE}catalog.json`, { cache: 'no-cache' });
     if (!res.ok) return; // Not published yet, or GitHub is down: the built-in catalog stays.
-    const { items } = parseCatalog(await res.json());
-    catalog = { items, base: REMOTE };
+    const { items, revision } = parseCatalog(await res.json());
+    if (revision < catalog.revision) return; // This launcher was built with a newer one.
+    catalog = { items, revision, base: REMOTE };
   }
 
   function snapshot() {
@@ -47,7 +48,7 @@ function start() {
         const s = library.status(it);
         const image = (p) => ({ src: catalog.base + p, spare: `${pathToFileURL(BUNDLED)}/${p}` });
         return {
-          id: it.id, category: it.category, title: it.title, tagline: it.tagline, about: it.about, facts: it.facts, repo: it.repo,
+          id: it.id, category: it.category, kind: kind(it), title: it.title, tagline: it.tagline, about: it.about, facts: it.facts, hasPage: !!it.repo,
           hero: image(it.hero), screenshots: it.screenshots.map(image),
           played: s.played, running: s.running, job: s.job, updateReady: !!s.updateReady,
           installed: s.installed ? { version: versionLabel(s.installed.tag), size: s.installed.size } : null,
@@ -64,7 +65,7 @@ function start() {
     check = { ...check, busy: true, error: null };
     push();
     await loadRemote().catch(() => {});
-    const results = await Promise.allSettled(catalog.items.filter((i) => i.category !== 'browser').map((i) => releases.latest(i, { force })));
+    const results = await Promise.allSettled(catalog.items.filter((i) => ['install', 'android'].includes(kind(i))).map((i) => releases.latest(i, { force })));
     const bad = results.find((r) => r.status === 'rejected');
     const offline = bad && /ERR_|fetch failed/i.test(String(bad.reason && bad.reason.message));
     check = { busy: false, at: Date.now(), error: bad ? (offline ? "Can't reach GitHub. Installed games still work." : bad.reason.message) : null };
@@ -77,7 +78,7 @@ function start() {
     if (open.has(it.id)) { open.get(it.id).focus(); return; }
     const home = new URL(it.url).origin;
     const w = new BrowserWindow({
-      width: 1280, height: 760, backgroundColor: '#0d2c47', title: it.title, autoHideMenuBar: true,
+      ...(it.portrait ? { width: 540, height: 900 } : { width: 1280, height: 760 }), backgroundColor: '#0d2c47', title: it.title, autoHideMenuBar: true,
       webPreferences: { partition: 'persist:browser-games', sandbox: true, contextIsolation: true, nodeIntegration: false }
     });
     w.removeMenu();
@@ -85,11 +86,12 @@ function start() {
     w.webContents.on('before-input-event', (e, input) => {
       if (input.type === 'keyDown' && input.key === 'F11') { w.setFullScreen(!w.isFullScreen()); e.preventDefault(); }
     });
-    w.webContents.on('did-fail-load', (_e, code, _d, _u, isMain) => {
-      if (!isMain || code === -3) return;
+    const giveUp = (why) => {
       w.destroy();
-      if (win) win.webContents.send('toast', { bad: true, text: `${it.title} couldn't be loaded. Check your internet connection.` });
-    });
+      if (win) win.webContents.send('toast', { bad: true, text: `${it.title} couldn't be loaded. ${why}` });
+    };
+    w.webContents.on('did-fail-load', (_e, code, _d, _u, isMain) => { if (isMain && code !== -3) giveUp('Check your internet connection.'); });
+    w.webContents.on('did-navigate', (_e, _u, status) => { if (status >= 400) giveUp('Its page is not online right now.'); });
     const stop = library.startedPlaying(it.id);
     open.set(it.id, w);
     w.on('closed', () => { open.delete(it.id); stop(); });
@@ -156,9 +158,10 @@ function start() {
     handle('install', (id) => library.install(find(id)));
     handle('cancel', (id) => library.cancel(id));
     handle('uninstall', (id) => library.uninstall(find(id)));
-    handle('play', (id) => { const it = find(id); return it.category === 'browser' ? playInWindow(it) : library.play(it); });
+    handle('play', (id) => { const it = find(id); if (kind(it) === 'web') return playInWindow(it); if (kind(it) === 'install') return library.play(it); throw new Error(`${it.title} can't be played here yet.`); });
     handle('folder', async (id) => { const i = library.installed(find(id).id); if (i) { const err = await shell.openPath(i.dir); if (err) throw new Error(err); } });
-    handle('github', (id) => shell.openExternal(`https://github.com/${find(id).repo}`));
+    handle('github', (id) => { const it = find(id); if (it.repo) return shell.openExternal(`https://github.com/${it.repo}`); });
+    handle('download', (id) => { const it = find(id); if (['android', 'setup'].includes(kind(it))) return shell.openExternal(`https://github.com/${it.repo}/releases`); });
     handle('outside', (id) => { const it = find(id); if (it.url) return shell.openExternal(it.url); });
     handle('choose-folder', async () => {
       const r = await dialog.showOpenDialog(win, { title: 'Choose where new games are installed', defaultPath: store.data.installDir, properties: ['openDirectory', 'createDirectory'] });

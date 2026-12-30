@@ -1,6 +1,6 @@
 // The catalog lists every game and program the launcher shows. A newer copy is read
 // from GitHub at start, so adding a title doesn't need a new version of the launcher.
-const CATEGORIES = ['browser', 'pc', 'software'];
+const CATEGORIES = ['browser', 'pc', 'mobile', 'software'];
 const OWNER = 'hawnji';
 
 const isText = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -19,12 +19,18 @@ function checkItem(it) {
   if (!isImage(it.hero)) return 'bad hero image';
   if (!Array.isArray(it.screenshots) || !it.screenshots.every(isImage)) return 'bad screenshots';
   if (!Array.isArray(it.facts) || !it.facts.every((f) => Array.isArray(f) && f.length === 2 && f.every((x) => isText(x, 120)))) return 'bad facts';
-  if (!new RegExp(`^${OWNER}/[\\w.-]+$`, 'i').test(it.repo)) return 'repository not allowed';
+  if (it.status !== undefined && it.status !== 'development') return 'unknown status';
+  if (it.setup !== undefined && it.setup !== true) return 'bad setup flag';
+  if (it.portrait !== undefined && it.portrait !== true) return 'bad portrait flag';
+  const unlisted = it.status === 'development' && it.repo === undefined; // Its code is still private
+  if (!unlisted && !new RegExp(`^${OWNER}/[\\w.-]+$`, 'i').test(it.repo)) return 'repository not allowed';
+  if (it.status === 'development') return null; // Nothing to download or open yet
   if (it.category === 'browser') {
     let u; try { u = new URL(it.url); } catch { return 'bad address'; }
     if (u.protocol !== 'https:' || u.hostname !== `${OWNER}.github.io`) return 'address not allowed';
     return null;
   }
+  if (it.setup) return null; // Its GitHub page has the installer
   if (!isText(it.asset, 200)) return 'missing asset pattern';
   try { new RegExp(it.asset); } catch { return 'bad asset pattern'; }
   if (it.exe !== undefined && (!safeRelativePath(it.exe) || !/\.exe$/i.test(it.exe))) return 'bad exe path';
@@ -41,7 +47,15 @@ function parseCatalog(data) {
     else { seen.add(it.id); items.push(it); }
   }
   if (!items.length) throw new Error('The catalog is empty.');
-  return { items, dropped };
+  return { items, dropped, revision: Number.isInteger(data.revision) ? data.revision : 0 };
 }
 
-module.exports = { parseCatalog, safeRelativePath, CATEGORIES, OWNER };
+// What the launcher can do with a title: play it in a window, install it, only link to
+// its Android download or its own Windows installer, or nothing yet.
+function kind(it) {
+  if (it.status === 'development') return 'development';
+  if (it.setup) return 'setup';
+  return { browser: 'web', mobile: 'android' }[it.category] || 'install';
+}
+
+module.exports = { parseCatalog, kind, safeRelativePath, CATEGORIES, OWNER };

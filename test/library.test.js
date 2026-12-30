@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { Library } = require('../src/library');
 const { Releases, versionLabel } = require('../src/releases');
-const { parseCatalog } = require('../src/catalog');
+const { parseCatalog, kind } = require('../src/catalog');
 const { openStore } = require('../src/store');
 
 // A tiny zip writer (no compression), so the tests can build good and bad archives.
@@ -192,10 +192,39 @@ test('the catalog in this repository is valid and its pictures exist', () => {
 
 test('unsafe catalog entries are dropped', () => {
   const ok = { ...item, tagline: 'a', about: 'b', facts: [], hero: 'images/a.png', screenshots: [] };
-  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }];
+  const bad = [{ repo: 'other/x' }, { exe: '..\\cmd.exe' }, { exe: 'C:\\x.exe' }, { exe: 'run.bat' }, { id: '../x' }, { hero: 'https://x/a.png' }, { category: 'browser', url: 'https://evil.io/' }, { asset: '(' }, { setup: 'yes' }, { portrait: 1 }];
   const { items, dropped } = parseCatalog({ format: 1, items: [ok, ...bad.map((b, n) => ({ ...ok, id: `bad-${n}`, ...b }))] });
   assert.equal(items.length, 1);
   assert.equal(dropped.length, bad.length);
+});
+
+test('titles in development need no download, and can hide a private repository', () => {
+  const dev = { id: 'dev', category: 'pc', status: 'development', title: 'Dev', tagline: 'a', about: 'b', facts: [], hero: 'images/a.png', screenshots: [] };
+  assert.equal(parseCatalog({ format: 1, items: [dev, { ...dev, id: 'dev2', repo: 'hawnji/dev' }] }).items.length, 2);
+  assert.throws(() => parseCatalog({ format: 1, items: [{ ...dev, repo: 'other/x' }] }));
+  assert.throws(() => parseCatalog({ format: 1, items: [{ ...dev, status: undefined }] }));
+});
+
+test('Android and unfinished titles are never installed', async (t) => {
+  const s = setup(t);
+  await s.releases.latest(item);
+  assert.equal(s.lib.status({ ...item, category: 'mobile' }).release.tag, 'v1.0.0');
+  await assert.rejects(s.lib.install({ ...item, category: 'mobile' }), /can't be installed/);
+  await assert.rejects(s.lib.install({ ...item, status: 'development' }), /can't be installed/);
+  assert.deepEqual(s.left(), []);
+});
+
+test('titles with their own installer are linked to, not installed', async (t) => {
+  const s = setup(t);
+  assert.equal(kind({ ...item, setup: true }), 'setup');
+  await assert.rejects(s.lib.install({ ...item, setup: true }), /can't be installed/);
+});
+
+test('every web game in the catalog that lives here has its page', () => {
+  const { items } = parseCatalog(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'catalog', 'catalog.json'), 'utf8')));
+  const here = items.filter((i) => i.url && i.url.startsWith('https://hawnji.github.io/MGLP/'));
+  assert.ok(here.length);
+  for (const i of here) assert.ok(fs.existsSync(path.join(__dirname, '..', 'play', i.url.slice('https://hawnji.github.io/MGLP/'.length))), i.id);
 });
 
 test('version labels read well', () => {
