@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 12,
+  "revision": 13,
   "items": [
     {
       "id": "rickballs",
@@ -475,6 +475,68 @@
       "repo": "hawnji/DeadFall",
       "asset": "^DeadFall-.*Win64\\.zip$",
       "exe": "Deadfall.exe"
+    },
+    {
+      "id": "helixborn",
+      "category": "pc",
+      "title": "Helixborn",
+      "tagline": "Hatch, breed and raise your own creatures.",
+      "about": "A creature-raising adventure set on an island of rivers, towns and wild zones. Find eggs in nests or win them in battle, hatch them at town hatcheries, and breed creatures with inherited genes and rare looks. Eight Wardens stand between you and the rest of the island.",
+      "facts": [
+        [
+          "Genre",
+          "Creature-collecting RPG"
+        ],
+        [
+          "Creatures",
+          "72"
+        ],
+        [
+          "Battles",
+          "Active time"
+        ],
+        [
+          "Engine",
+          "Unreal Engine 5.9"
+        ]
+      ],
+      "hero": "images/helixborn-hero.jpg",
+      "screenshots": [
+        "images/helixborn-1.jpg",
+        "images/helixborn-2.jpg",
+        "images/helixborn-3.jpg",
+        "images/helixborn-4.jpg"
+      ],
+      "status": "development"
+    },
+    {
+      "id": "last-clans",
+      "category": "pc",
+      "title": "The Last Clans",
+      "tagline": "Watch villages grow into kingdoms, or rule one yourself.",
+      "about": "A medieval colony simulator seen from above. Start with a few small villages on a huge map and watch them grow on their own into kingdoms that trade, ally and go to war, with rulers, generals and a history book you can look back through. Leave the world to run itself, or step in and rule a people.",
+      "facts": [
+        [
+          "Genre",
+          "Colony sim and strategy"
+        ],
+        [
+          "Engine",
+          "Unity 6"
+        ],
+        [
+          "Name",
+          "Working title"
+        ]
+      ],
+      "hero": "images/last-clans-hero.jpg",
+      "screenshots": [
+        "images/last-clans-1.jpg",
+        "images/last-clans-2.jpg",
+        "images/last-clans-3.jpg",
+        "images/last-clans-4.jpg"
+      ],
+      "status": "development"
     },
     {
       "id": "embervale",
