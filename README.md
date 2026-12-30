@@ -16,7 +16,7 @@ npm install
 npm start
 ```
 
-`npm test` runs the tests. `npm run dist` builds the Windows installer into `dist/`. GitHub Actions runs the tests on every push. To put out a new version, raise `version` in `package.json` and push to the default branch: the installer is built and published as a pre-release. Edit the release on GitHub to turn it into a full one. Nothing is saved as an Actions artifact.
+`npm test` runs the tests. `npm run dist` builds the Windows installer into `dist/`. GitHub Actions runs the tests on every push. To put out a new version, raise `version` in `package.json` and push to the default branch: the installer is built and checked and published as a release. Nothing is saved as an Actions artifact.
 
 ## Web games
 

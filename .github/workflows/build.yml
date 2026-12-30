@@ -56,12 +56,12 @@ jobs:
           $p.Refresh()
           if ($p.HasExited) { throw "The installed app closed by itself with code $($p.ExitCode)" }
           Stop-Process -Id $p.Id -Force
-      - name: Publish as a pre-release
+      - name: Publish the release
         if: steps.version.outputs.new
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: >
-          gh release create "$TAG" dist/HawnjisJunk-Setup-*.exe --prerelease --target "$GITHUB_SHA"
+          gh release create "$TAG" dist/HawnjisJunk-Setup-*.exe --target "$GITHUB_SHA"
           --title "Hawnji's Junk ${TAG#v}"
-          --notes "Test version of the Hawnji's Junk launcher for Windows. Download the installer below and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway."
+          --notes "The Hawnji's Junk launcher for Windows. Download the installer below and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway."
