@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 7,
+  "revision": 8,
   "items": [
     {
       "id": "rickballs",
@@ -624,31 +624,6 @@
       "repo": "hawnji/Antivyris",
       "status": "development",
       "previews": true
-    },
-    {
-      "id": "gritstone",
-      "category": "pc",
-      "title": "Gritstone",
-      "tagline": "An old-school online world.",
-      "about": "Click to move, chop trees, mine rocks, fish, cook and fight in a small shared world. One player hosts and friends join.",
-      "facts": [
-        [
-          "Genre",
-          "MMO prototype"
-        ],
-        [
-          "Skills",
-          "9"
-        ],
-        [
-          "Engine",
-          "Unity 6"
-        ]
-      ],
-      "hero": "images/gritstone-hero.jpg",
-      "screenshots": [],
-      "repo": "hawnji/Gritstone",
-      "status": "development"
     },
     {
       "id": "lanternbearers",
