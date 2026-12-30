@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 9,
+  "revision": 10,
   "items": [
     {
       "id": "rickballs",
@@ -366,7 +366,8 @@
         "images/ground-truth-4.jpg",
         "images/ground-truth-5.jpg"
       ],
-      "status": "development"
+      "repo": "hawnji/MGLP",
+      "url": "https://hawnji.github.io/MGLP/games/ground-truth.html"
     },
     {
       "id": "aurite-front",
