@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 3,
+  "revision": 4,
   "items": [
     {
       "id": "rickballs",
@@ -722,7 +722,11 @@
         ]
       ],
       "hero": "images/dungeonbound-hero.jpg",
-      "screenshots": [],
+      "screenshots": [
+        "images/dungeonbound-1.jpg",
+        "images/dungeonbound-2.jpg",
+        "images/dungeonbound-3.jpg"
+      ],
       "repo": "hawnji/Lootforge",
       "asset": "^Dungeonbound-.*Android\\.apk$"
     },
