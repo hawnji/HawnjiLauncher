@@ -1,21 +1,40 @@
-name: Build for Windows
+# Tests every push. When package.json has a version with no release yet, it also
+# builds the Windows installer and puts it out as a GitHub release.
+# Nothing is kept as an Actions artifact, because those use up the account's storage.
+name: Test and release
 on:
   push:
+    branches: ['**']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
+    defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - id: version
+        name: Check whether this version is released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if [ "$IS_DEFAULT" = true ] && ! grep -qxF "$tag" <<< "$tags"; then echo "new=1" >> "$GITHUB_OUTPUT"; fi
       - run: npm run dist
+        if: steps.version.outputs.new
       - name: Check that the built app starts
+        if: steps.version.outputs.new
         shell: pwsh
         run: |
           $p = Start-Process dist/win-unpacked/MGLP.exe -PassThru
@@ -24,8 +43,12 @@ jobs:
           if ($p.HasExited) { throw "MGLP closed by itself with code $($p.ExitCode)" }
           if ($p.MainWindowTitle -ne 'MGLP') { throw "The window didn't open (title: '$($p.MainWindowTitle)')" }
           Stop-Process -Id $p.Id -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MGLP-Windows
-          path: dist/MGLP-Setup-*.exe
-          if-no-files-found: error
+      - name: Publish as a pre-release
+        if: steps.version.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: >
+          gh release create "$TAG" dist/MGLP-Setup-*.exe --prerelease --target "$GITHUB_SHA"
+          --title "MGLP ${TAG#v}"
+          --notes "Test version of the MGLP launcher for Windows. Download the installer below and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway."
