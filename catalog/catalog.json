@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 16,
+  "revision": 17,
   "items": [
     {
       "id": "rickballs",
@@ -342,8 +342,8 @@
         "images/plumtown-4.jpg",
         "images/plumtown-5.jpg"
       ],
-      "repo": "hawnji/plumtown",
-      "url": "https://hawnji.github.io/plumtown/"
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/plumtown/"
     },
     {
       "id": "island",
@@ -370,8 +370,8 @@
         "images/island-1.jpg",
         "images/island-2.jpg"
       ],
-      "repo": "hawnji/islandbattle",
-      "url": "https://hawnji.github.io/islandbattle/"
+      "repo": "hawnji/HawnjiLauncher",
+      "url": "https://hawnji.github.io/HawnjiLauncher/games/island/"
     },
     {
       "id": "ground-truth",
