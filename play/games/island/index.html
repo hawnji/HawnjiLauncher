@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Untitled Island Game</title>
+<title>Tidewatch Isles</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0d2c47; overflow: hidden; }
   #game { display: block; width: 100vw; height: 100vh; outline: none; background: #0d2c47; }
@@ -15,7 +15,7 @@
 </head>
 <body>
 <canvas id="game" tabindex="1"></canvas>
-<div id="loading"><div>Untitled Island Game</div><div id="bar"><div id="full"></div></div><div id="note" role="status"></div></div>
+<div id="loading"><div>Tidewatch Isles</div><div id="bar"><div id="full"></div></div><div id="note" role="status"></div></div>
 <script>
   var canvas = document.getElementById("game"), loading = document.getElementById("loading"), full = document.getElementById("full"), note = document.getElementById("note"), bar = document.getElementById("bar");
   function say(text) { bar.style.display = "none"; note.textContent = text; }
@@ -26,13 +26,13 @@
     if (!probe) { say("This browser can't show the game. Please try a current version of Chrome, Edge, Firefox or Safari."); return; }
     var lose = probe.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
     var script = document.createElement("script");
-    script.src = "Build/e13c01abbf67eb8568b8f0c7ed9d3747.loader.js";
+    script.src = "Build/46a261846862b9f2c088cb025d3582fe.loader.js";
     script.onerror = function () { say("The game could not be loaded. Please reload the page."); };
     script.onload = function () {
       createUnityInstance(canvas, {
-        dataUrl: "Build/bdde268e0dcfba8d61915a6522978bab.data.unityweb",
-        frameworkUrl: "Build/4baf97d3a52bb053010e7012c9b23b97.framework.js.unityweb",
-        codeUrl: "Build/e175b2bfcdaf439655b40bf37920cbda.wasm.unityweb",
+        dataUrl: "Build/6dbef9506e3afd5b931ecdb60f5977b3.data.unityweb",
+        frameworkUrl: "Build/1075bdecfa6a73bdaf0a5931d7b3a914.framework.js.unityweb",
+        codeUrl: "Build/bf4774010b1e262265ab05e9fbc1406e.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "IslandBattle",
         productName: "IslandBattle",
