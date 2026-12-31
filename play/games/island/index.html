@@ -26,13 +26,13 @@
     if (!probe) { say("This browser can't show the game. Please try a current version of Chrome, Edge, Firefox or Safari."); return; }
     var lose = probe.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
     var script = document.createElement("script");
-    script.src = "Build/59e8bdaf475a89a4be80128238629f50.loader.js";
+    script.src = "Build/e13c01abbf67eb8568b8f0c7ed9d3747.loader.js";
     script.onerror = function () { say("The game could not be loaded. Please reload the page."); };
     script.onload = function () {
       createUnityInstance(canvas, {
-        dataUrl: "Build/6702c96d10f733581f17e33795ae5ed2.data.unityweb",
+        dataUrl: "Build/bdde268e0dcfba8d61915a6522978bab.data.unityweb",
         frameworkUrl: "Build/4baf97d3a52bb053010e7012c9b23b97.framework.js.unityweb",
-        codeUrl: "Build/3f890cbd881ea9980d77ac68954144e0.wasm.unityweb",
+        codeUrl: "Build/e175b2bfcdaf439655b40bf37920cbda.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "IslandBattle",
         productName: "IslandBattle",
